@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeResumePdf } from "./pdf";
+import { sampleLibrary } from "./sample";
 import { normalize } from "./storage";
 
 // A resume with a given number of jobs, so the length can be controlled.
@@ -17,6 +18,10 @@ describe("PDF page limit", () => {
   it("leaves a resume that already fits alone", async () => {
     const r = await makeResumePdf(resume(2), 1, "/");
     expect(r).toMatchObject({ pages: 1, fit: true });
+  });
+  it("keeps the sample resume on one page under the default limit", async () => {
+    const md = sampleLibrary().versions.at(-1)!.content;
+    expect(await makeResumePdf(md, 1, "/")).toMatchObject({ pages: 1, fit: true });
   });
   it("shrinks a slightly long resume to fit the limit", async () => {
     const md = resume(11);

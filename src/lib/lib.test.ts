@@ -107,6 +107,35 @@ describe("application flags", () => {
   });
 });
 
+describe("sample data", () => {
+  const lib = sampleLibrary(new Date("2026-03-01T12:00:00Z"));
+  const current = lib.versions.find((v) => v.id === lib.currentVersion)!;
+  it("passes its own resume checks in every version, so each check is shown passing on purpose", () => {
+    for (const v of lib.versions) {
+      const checks = resumeChecks(v.content, lib.settings);
+      expect(checks.length).toBeGreaterThan(0);
+      expect(checks.filter((c) => c.level !== "ok")).toEqual([]);
+    }
+  });
+  it("has a headline that matches the current resume", () => {
+    const text = lib.headlines.find((h) => h.id === lib.currentHeadline)!.text;
+    expect(headlineChecks(text, lib.settings, { label: current.label, content: current.content }).filter((c) => c.level !== "ok")).toEqual([]);
+  });
+  it("gives the comparison several kinds of change between v1 and v2", () => {
+    const d = lineDiff(lib.versions[0].content, lib.versions[1].content);
+    // Reworded lines (added and removed) plus one wholly new bullet.
+    expect(d.add).toBeGreaterThan(d.del);
+    expect(d.del).toBeGreaterThanOrEqual(3);
+  });
+  it("shows the pay, setup and overdue flags and keeps every stage valid", () => {
+    const flags = lib.applications.flatMap((a) => applicationFlags(a, lib.settings, "2026-03-01"));
+    expect(flags.some((f) => f.startsWith("Pay tops out under"))).toBe(true);
+    expect(flags).toContain("Requires relocation");
+    expect(flags).toContain("Next step overdue");
+    expect(lib.applications.every((a) => (STATUSES as readonly string[]).includes(a.status))).toBe(true);
+  });
+});
+
 describe("storage and backups", () => {
   it("starts empty when nothing is saved", () => {
     const r = loadLibrary(memoryStore());
