@@ -60,7 +60,7 @@ A version you've sent somewhere can't be deleted, so you always have a record of
 - **LinkedIn headline:** a count against LinkedIn's 220-character limit, and a check that the numbers in your headline match your current resume.
 - **Backup and restore:** a download of everything as one file, and a restore from it.
 
-<img src="docs/screenshot.png" width="600" alt="The tracker showing a sample resume for a made-up job seeker, Jordan Rivera. Tabs across the top read Resume, Applications (3), Contacts (1), LinkedIn headline, and Settings and backup. The resume preview sits beside a Checks panel with five passing checks (no em dashes, includes a required word, none of your words to avoid, experience years match, team sizes match) and a size panel showing 88 words, 585 characters, and 4 bullets.">
+<img src="docs/screenshot.png" width="600" alt="The tracker showing a sample software-engineer resume for a made-up job seeker, Jordan Rivera. Tabs across the top read Resume, Applications (4), Contacts (1), LinkedIn headline, and Settings and backup. The resume preview sits beside a Checks panel with five passing checks (no em dashes, includes a required word, none of your words to avoid, experience years match, team sizes match) and a size panel showing 315 words, 2,112 characters, and 13 bullets.">
 
 ## Design decisions and tradeoffs
 
