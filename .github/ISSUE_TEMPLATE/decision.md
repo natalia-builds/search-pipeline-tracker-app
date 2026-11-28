@@ -3,7 +3,7 @@ name: Decision
 about: A choice to make and write down before any build work that depends on it
 title: "Decide "
 labels: decision
-assignees: ""
+assignees: natalia-builds
 ---
 
 ## Why
