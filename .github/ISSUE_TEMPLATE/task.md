@@ -3,7 +3,7 @@ name: Task
 about: A small piece of work, sized for one short coding session
 title: ""
 labels: ""
-assignees: ""
+assignees: natalia-builds
 ---
 
 ## Why
