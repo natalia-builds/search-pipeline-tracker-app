@@ -1,0 +1,87 @@
+# Operations
+
+How the project runs day to day. For what it is and why, see the [README](../README.md). For rules, see [CLAUDE.md](../CLAUDE.md).
+
+## Where things live
+
+| What | Where |
+| --- | --- |
+| Code and history | [natalia-builds/search-pipeline-tracker-app](https://github.com/natalia-builds/search-pipeline-tracker-app) |
+| Open work | [GitHub Issues](https://github.com/natalia-builds/search-pipeline-tracker-app/issues), grouped by [milestones](https://github.com/natalia-builds/search-pipeline-tracker-app/milestones) |
+| Installers | The [releases page](https://github.com/natalia-builds/search-pipeline-tracker-app/releases), newest at [latest release](https://github.com/natalia-builds/search-pipeline-tracker-app/releases/latest) |
+| Automated checks and release runs | The repository's [Actions tab](https://github.com/natalia-builds/search-pipeline-tracker-app/actions): `.github/workflows/test.yml` and `.github/workflows/release.yml` |
+| Saved data with `npm start` | `data/tracker.sqlite` in the project folder (ignored by Git), or the folder named by `SPT_DATA_DIR` |
+| Saved data in the installed app and `npm run desktop` | A `data` folder in the operating system's app-data folder for "Job Search Tracker" (on macOS, `~/Library/Application Support/Job Search Tracker/data`), or `SPT_DATA_DIR` if set. [Your data and backups](../README.md#your-data-and-backups) lists the other systems. |
+| Built installers on a developer's computer | `release/` (ignored by Git) |
+| The browser-only version this app grew out of | [natalia-builds/search-pipeline-and-tracker](https://github.com/natalia-builds/search-pipeline-and-tracker) |
+
+The folders in the code are described under "Where things live" in [CLAUDE.md](../CLAUDE.md#where-things-live) and the [README](../README.md#where-things-live).
+
+## Running it locally
+
+Needs Node.js 22.23.4 or newer.
+
+```bash
+npm install      # download the packages the project needs
+npm run dev      # live-reload page on http://localhost:4321, with the server on 4322
+npm start        # build once, then serve the app on http://localhost:4321
+npm run desktop  # build, then open the app in its own window (Electron)
+npm test         # run the automated tests
+npm run build    # build the screens into dist/
+npm run smoke    # start the app the way `npm start` does, check that it answers, then stop it
+npm run dist     # build an unsigned installer for this computer's system into release/
+```
+
+`npm run desktop` saves to the operating system's app-data folder, not the project's `data/`. To try it without touching that folder, see "Running it" in [CLAUDE.md](../CLAUDE.md#running-it).
+
+## Publishing
+
+There is no website to deploy. A change reaches people as a new installer on a GitHub release.
+
+1. **Every change goes through a pull request.** A GitHub ruleset named "Protect main" requires a pull request, blocks force pushes and deletion of `main`, and applies to the maintainer too. It requires the six checks from `.github/workflows/test.yml` to pass: the tests, the build and the start-up smoke test on Ubuntu, Windows and macOS, each with Node 22.23.4 and Node 24. The exact check names, and what happens if the job is renamed, are under "Workflow" in [CLAUDE.md](../CLAUDE.md#workflow).
+2. **Merging does not publish anything.** It changes `main`, and `test.yml` runs again there.
+3. **A release starts from a version tag.** Bump `version` in `package.json` and merge it, then tag that commit `v<version>` and push the tag. `.github/workflows/release.yml` runs the tests and builds the installer on macOS, Windows and Linux, and only if all three succeed does a separate job publish them with `SHA256SUMS.txt` as a release. A tag with a dash, such as `v1.2.0-rc.1`, is published as a prerelease. The steps, what the workflow checks and the releases so far are in [Building the installers](installer.md#releasing-all-three-installers).
+4. **Afterwards,** check the run in the Actions tab and that the release lists the `.dmg`, the `.exe`, the `.AppImage` and `SHA256SUMS.txt`. Update the README's Status if the release changes what exists today.
+
+## Scheduled jobs
+
+Not yet. Nothing runs on a timer: `test.yml` runs on pull requests, on changes to `main` and when started by hand from the Actions tab, and `release.yml` runs when a `v*` tag is pushed.
+
+## Outside accounts and secrets
+
+The app itself uses no outside services and has no keys. It makes no outside requests and keeps all data on the person's computer.
+
+| Service | Used for | Where the key lives |
+| --- | --- | --- |
+| GitHub | Code, issues, milestones, the automated checks (GitHub Actions) and releases | No key is stored. The release job uses the token GitHub creates for each run (`github.token`). |
+
+Signing keys and other secrets are not used. Adding any needs a decision recorded in an Issue first (see [CLAUDE.md](../CLAUDE.md#where-things-live)).
+
+## Recurring chores
+
+### Retaking the README screenshot
+
+`docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of the sample data. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS with Google Chrome.
+
+1. Start the app with an empty scratch data folder: `SPT_DATA_DIR=<empty folder> npm start`.
+2. Open it and choose **Try it with sample data**, so the server holds the sample.
+3. Capture it with headless Chrome and a throwaway profile:
+
+   ```bash
+   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1000,820 --user-data-dir=<scratch profile folder> --virtual-time-budget=8000 --screenshot=<scratch path>.png "http://localhost:4321/#resume"
+   ```
+
+4. Check the image. It should show only made-up data.
+5. Copy it over `docs/screenshot.png`, and update the alt text in `README.md` with the tab counts and Size panel numbers read from the new image.
+
+## Planning, building and reviewing
+
+Work is split between two Claude models: a more capable one (Opus) plans and reviews, and a faster one (Sonnet, at medium effort) builds. The plan lives in the GitHub Issue, so a build chat needs nothing else to start.
+
+Every chat opens in the project folder, so `CLAUDE.md` loads automatically, and handles one task. Before a chat ends, everything important is written down in the repository or on GitHub.
+
+1. **Plan (Opus):** open a chat, choose Opus, and type `/next`. It reads `CLAUDE.md`, the README Roadmap, open pull requests and the earliest open milestone, then recommends what comes next. Once told to start, it settles the open decisions, then rewrites the Issue so it can be built without further choices: numbered steps naming the files and commands, Done-when checkboxes, and what is out of scope. Work too big for one short session is split into several Issues. A planned Issue gets the `ready to build` label; one still waiting on a decision gets `needs a detailed plan`.
+2. **Build (Sonnet):** open a new chat, choose Sonnet and medium effort in the model picker, and type `/build <number>`. It reads the Issue and the project's docs, works on a new branch, runs the tests and the build, checks the change in a browser, and opens a pull request that says what was and wasn't tested. It stops and asks if the Issue is unclear. One Issue per chat. In this project the tests and the build are `npm test` and `npm run build`, and the browser check covers awkward inputs, a 375px width and dark mode.
+3. **Review (Opus):** bring the pull request back to a `/next` chat. The review checks the change against the Issue, runs the tests and the build, tries it in a browser (awkward inputs, a 375px width, dark mode, the keyboard), and checks that the README and docs are still accurate. Small fixes go on the pull request's branch. Only verified Done-when boxes are ticked, and merging stays with the maintainer.
+
+Issues that change the same files are built one at a time, each merged before the next starts, so they don't conflict.
