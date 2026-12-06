@@ -14,6 +14,12 @@ assignees: natalia-builds
 
 1. <!-- Concrete steps, in order, and the facts to work from. -->
 
+## Out of scope
+
+<!-- What not to change in this issue, so the work stays one short session. Name related work that belongs to another issue, with its number if it has one. Write "Nothing to add." if there is none. -->
+
+- <!-- Something this issue leaves alone -->
+
 ## Done when
 
 <!-- Real checkboxes, each one something that can be verified. Tick a box only when it was actually checked; leave it unticked and say why in a comment if it was not. -->
