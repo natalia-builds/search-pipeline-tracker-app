@@ -187,6 +187,7 @@ npm run desktop  # build, then open the app in its own window (Electron)
 npm run dist     # build an installer for the system you're on into release/ (unsigned)
 npm test         # run the automated tests
 npm run build    # build the screens into dist/
+npm run smoke    # start the app as `npm start` does and check that it answers
 ```
 
 ### Where things live
@@ -196,7 +197,7 @@ npm run build    # build the screens into dist/
 - `server/app.mjs`: the local server. It serves the built app and saves the library through `GET` and `PUT /api/library`, with the checks that keep other websites out. `server/start.mjs` starts it from code, and `server/index.mjs` is the command-line start.
 - `src/lib/`: the logic and its tests (formatting, comparing versions, checks, backups, PDFs, sample data). `serverStore.ts` is how the screens save through the server.
 - `src/scripts/app.ts`: the interactive page. `src/pages/index.astro`: the page shell. `src/styles/app.css`: styles.
-- `scripts/`: the `npm start` and `npm run dev` launchers.
+- `scripts/`: the `npm start` and `npm run dev` launchers, and the smoke test (`smoke.mjs`), which CI runs after the build.
 - `build/icon.png`: the app icon (drawn from `docs/app-icon.svg`; `npm run icon` redraws it). See [Building the installers](docs/installer.md#the-app-icon).
 - `desktop/`: the Electron window for `npm run desktop`. It runs the same local server and shows it in a window, saving to the operating system's app-data folder (see [Your data and backups](#your-data-and-backups)). The first run downloads Electron (about 100 MB or more), and it has only been tried on macOS.
 - [CLAUDE.md](CLAUDE.md): the project's principles and working rules
