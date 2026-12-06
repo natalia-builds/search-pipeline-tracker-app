@@ -12,9 +12,9 @@ Start the local preview with axe included:
 npm run preview:a11y   # builds the app and serves it, with axe at /axe.min.js
 ```
 
-The preview saves to a new temporary data folder that is deleted when it stops, so it never reads or changes `data/tracker.sqlite`. It listens on port 4400, so it can run beside `npm start` (port 4321).
+The preview saves to a new temporary data folder that is deleted when it stops, so it never reads or changes `data/tracker.sqlite`. It listens on port 4400, so it can run beside `npm start` (port 4321). Stop it with Ctrl+C, which also removes the copy of axe from `dist/`.
 
-The app is one page with five sections. Open <http://localhost:4400>, choose "Try it with sample data", then open each section in turn (Resume, Applications, Contacts, LinkedIn headline, Settings and backup). Run this in the browser console, or with the browser's JavaScript tool, on each section in light and then dark mode:
+The app is one page with five sections. Open <http://localhost:4400>, open Resume and choose "Try it with sample data", then open each section in turn (Resume, Applications, Contacts, LinkedIn headline, Settings and backup). Run this in the browser console, or with the browser's JavaScript tool, on each section in light and then dark mode:
 
 ```js
 await new Promise((resolve, reject) => {
@@ -36,7 +36,8 @@ The scan uses axe-core 4.10.2, pinned in `package.json`. A local copy is used be
 
 ### Known "needs review" items
 
-None yet.
+- Resume, the "Page limit" select (`#pageLimit`), light and dark: axe can't work out the background because the select's arrow is a background image. Checked on 2026-12-06 ([Issue #17](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/17)): text 13.49:1 in light mode and 13.44:1 in dark mode. Check again if the select's colors or arrow change.
+- Settings and backup, the claims field (`#sClaims`), light and dark: axe reports its background as partly covered by another element. Checked on 2026-12-06 ([Issue #17](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/17)): text 13.49:1 in light mode and 13.44:1 in dark mode. Check again if the field's colors or the Settings layout change.
 
 ## 2. Checks by hand
 

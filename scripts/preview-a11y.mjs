@@ -3,7 +3,8 @@
 // `NAME=value` settings don't work in npm scripts on Windows.
 //
 // It never touches real data: the server saves to a new temporary folder that is deleted on exit.
-// axe is copied into dist/ here, never by `npm run build`, so it is never part of an installer.
+// axe is copied into dist/ here, never by `npm run build`, so it is never part of an installer, and it is
+// removed again when this stops, so `npm start` (which reuses an existing dist/) doesn't serve it.
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -19,7 +20,10 @@ const astro = join(root, "node_modules", "astro", "bin", "astro.mjs");
 const built = spawnSync(process.execPath, [astro, "build"], { cwd: root, stdio: "inherit" });
 if (built.status !== 0) process.exit(built.status ?? 1);
 
-copyFileSync(join(root, "node_modules", "axe-core", "axe.min.js"), join(distDir, "axe.min.js"));
+const axeCopy = join(distDir, "axe.min.js");
+copyFileSync(join(root, "node_modules", "axe-core", "axe.min.js"), axeCopy);
+// Runs on every way out below (Ctrl+C, a failed start), since each ends in process.exit.
+process.on("exit", () => rmSync(axeCopy, { force: true }));
 
 const dataDir = mkdtempSync(join(tmpdir(), "spt-a11y-"));
 let running;

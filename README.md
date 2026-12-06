@@ -188,6 +188,7 @@ npm run dist     # build an installer for the system you're on into release/ (un
 npm test         # run the automated tests
 npm run build    # build the screens into dist/
 npm run smoke    # start the app as `npm start` does and check that it answers
+npm run preview:a11y  # serve the app with axe on port 4400 for the accessibility scan (scratch data)
 ```
 
 ### Where things live
