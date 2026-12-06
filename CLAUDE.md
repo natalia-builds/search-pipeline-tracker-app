@@ -37,7 +37,7 @@ A free, open-source job search tracker that people download and run on their own
 
 ## Accessibility
 
-Everything must meet **WCAG 2.2 Level AA**: real HTML controls, full keyboard use with visible focus, labels on every field, errors linked to their field with `aria-invalid`, changes announced through the `#status` live region, 4.5:1 text contrast in light and dark mode, never color alone, and no sideways scrolling at 375px. The page redraws its sections, so keep focus on the control the person was using (`render(focusTarget)`). Say what was and wasn't tested.
+Everything must meet **WCAG 2.2 Level AA**: real HTML controls, full keyboard use with visible focus, labels on every field, errors linked to their field with `aria-invalid`, changes announced through the `#status` live region, 4.5:1 text contrast in light and dark mode, never color alone, and no sideways scrolling at 375px. The page redraws its sections, so keep focus on the control the person was using (`render(focusTarget)`). Say what was and wasn't tested. The checks to run before every pull request that changes a page are in [docs/accessibility-checks.md](docs/accessibility-checks.md): `npm run preview:a11y` serves the app with axe on port 4400 and a temporary data folder, so a scan never touches real data. `scripts/preview-a11y.mjs` copies axe into `dist/` only for that script; never add that copy to `npm run build`, so axe stays out of the installers.
 
 ## Workflow
 

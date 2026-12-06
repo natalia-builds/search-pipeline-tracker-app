@@ -17,13 +17,15 @@
     "dist": "astro build && electron-builder",
     "icon": "electron scripts/render-icon.mjs docs/app-icon.svg build/icon.png",
     "test": "vitest run",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "preview:a11y": "node --disable-warning=ExperimentalWarning scripts/preview-a11y.mjs"
   },
   "dependencies": {
     "astro": "^7.4.4",
     "jspdf": "^4.2.1"
   },
   "devDependencies": {
+    "axe-core": "4.10.2",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
