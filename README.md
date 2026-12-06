@@ -188,11 +188,13 @@ npm run dist     # build an installer for the system you're on into release/ (un
 npm test         # run the automated tests
 npm run build    # build the screens into dist/
 npm run smoke    # start the app as `npm start` does and check that it answers
+npm run preview:a11y  # serve the app with axe on port 4400 for the accessibility scan (scratch data)
 ```
 
 ### Where things live
 
 - [Operations](docs/operations.md): how the project runs day to day: where things live, running and publishing it, outside accounts and secrets, recurring chores, and how work is planned, built and reviewed
+- [Accessibility checks](docs/accessibility-checks.md): the automated scan (`npm run preview:a11y`) and the checks by hand to run before a pull request that changes the page
 - [Resume formatting guide](docs/formatting-your-resume.md): the marks the editor understands
 - [Building the installers](docs/installer.md): how `npm run dist` works, how pushing a version tag builds and publishes installers for macOS, Windows and Linux (`.github/workflows/release.yml`), what the first launch of an unsigned app looks like, and what was and wasn't tested. `electron-builder.yml` is its configuration.
 - `server/app.mjs`: the local server. It serves the built app and saves the library through `GET` and `PUT /api/library`, with the checks that keep other websites out. `server/start.mjs` starts it from code, and `server/index.mjs` is the command-line start.

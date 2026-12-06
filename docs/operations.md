@@ -30,6 +30,7 @@ npm test         # run the automated tests
 npm run build    # build the screens into dist/
 npm run smoke    # start the app the way `npm start` does, check that it answers, then stop it
 npm run dist     # build an unsigned installer for this computer's system into release/
+npm run preview:a11y  # serve the app with axe on port 4400 for the accessibility scan, with a scratch data folder
 ```
 
 `npm run desktop` saves to the operating system's app-data folder, not the project's `data/`. To try it without touching that folder, see "Running it" in [CLAUDE.md](../CLAUDE.md#running-it).
