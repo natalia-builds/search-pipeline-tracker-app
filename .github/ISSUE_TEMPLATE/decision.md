@@ -20,6 +20,12 @@ Compare at least these options and record the choice:
 
 Write the result as `docs/decisions/<topic>.md` with the comparison, the decision, its consequences and the date. If the decision is to build, create the build issues, each saying it assumes this decision.
 
+## Out of scope
+
+<!-- What this decision does not cover, and any related question left for another issue. Write "Nothing to add." if there is none. -->
+
+- <!-- A related question this decision leaves open -->
+
 ## Done when
 
 <!-- Real checkboxes. Tick a box only when it was actually checked; leave it unticked and say why in a comment if it was not. -->
