@@ -31,3 +31,5 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Starts the app the way `npm start` does and checks that it answers (scripts/smoke.mjs).
+      - run: npm run smoke

@@ -16,7 +16,8 @@
     "desktop": "astro build && electron .",
     "dist": "astro build && electron-builder",
     "icon": "electron scripts/render-icon.mjs docs/app-icon.svg build/icon.png",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "astro": "^7.4.4",
