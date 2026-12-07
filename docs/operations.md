@@ -56,6 +56,8 @@ The app itself uses no outside services and has no keys. It makes no outside req
 | --- | --- | --- |
 | GitHub | Code, issues, milestones, the automated checks (GitHub Actions) and releases | No key is stored. The release job uses the token GitHub creates for each run (`github.token`). |
 
+GitHub's Dependabot alerts are turned on for the repository (repository Settings). They compare `package-lock.json` with GitHub's list of known security problems, show matches on the repository's Security tab, and notify the maintainer as their GitHub notification settings say. Dependabot's automatic fix pull requests ("security updates") are off.
+
 Signing keys and other secrets are not used. Adding any needs a decision recorded in an Issue first (see [CLAUDE.md](../CLAUDE.md#where-things-live)).
 
 ## Recurring chores
@@ -74,6 +76,15 @@ Signing keys and other secrets are not used. Adding any needs a decision recorde
 
 4. Check the image. It should show only made-up data.
 5. Copy it over `docs/screenshot.png`, and update the alt text in `README.md` with the tab counts and Size panel numbers read from the new image.
+
+### Checking for a fixed electron-builder
+
+`npm audit` reports a high finding in `tar` and 11 moderate ones, all inside electron-builder's build tooling and none in the installed app ([Building the installers](installer.md#known-gaps) explains why they were left). The fix arrives with an electron-builder release that allows `tar` 8. Check once a month, and whenever Dependabot sends an alert:
+
+1. Run `npm audit` and `npm audit --omit=dev`. The second must report none; if it ever doesn't, open an Issue labeled `bug` straight away.
+2. Run `npm view electron-builder dist-tags`. While `latest` is still 26.x and 27 appears only under `next` (a prerelease), there is nothing to do.
+3. Once a stable release allows `tar` 8 (`npm view electron-builder@latest version`, then `npm view app-builder-lib@latest dependencies.tar` shows `^8` or higher), open an Issue to move to it. A new major version can need configuration changes, so the Issue builds the installer and runs the built app with a throwaway data folder, as [#77](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/77) did.
+4. Don't use `npm audit fix --force`, which moves back to electron-builder 25.1.0, and don't force `tar` 8 with npm `overrides`: electron-builder 26 isn't built for it.
 
 ## Planning, building and reviewing
 
