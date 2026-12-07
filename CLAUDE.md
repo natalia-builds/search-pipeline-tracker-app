@@ -47,3 +47,7 @@ Everything must meet **WCAG 2.2 Level AA**: real HTML controls, full keyboard us
 - Run `npm test` and `npm run build` before every commit.
 - Check changes in a browser: awkward inputs, a 375px phone width, and dark mode.
 - This repository is public. Never commit personal resume data, the `data/` folder, backups, or secrets.
+
+## Explaining the work
+
+The maintainer is learning to code. Explain each step and command in plain language before running it, including why teams work this way.
