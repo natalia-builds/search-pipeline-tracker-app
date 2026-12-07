@@ -22,7 +22,7 @@ A free, open-source job search tracker that people download and run on their own
 - `build/icon.png` (the master) and `docs/app-icon.svg` (its source, kept out of `build/`): the app icon. After editing the SVG, run `npm run icon`; never make the PNG with macOS QuickLook (`qlmanage`). Details in [The app icon](docs/installer.md#the-app-icon).
 - `electron-builder.yml` and `.github/workflows/release.yml`: the installers and releases, described in [docs/installer.md](docs/installer.md). Keep the `!node_modules/**` rule in the config, keep the workflow read-only except the one job that publishes, and add no secrets or real signing keys without a decision recorded in an Issue.
 - `docs/operations.md`: where things live on GitHub and on disk, publishing, secrets (none), recurring chores, and the rules for planning, issues and pull requests. Keep it current when any of those change.
-- `docs/`: also the README screenshot and the resume formatting guide. Keep the README's "Status" and "Limitations" honest when things change, and state only facts that can be verified.
+- `docs/`: also the README screenshot and the resume formatting guide. The README follows the maintainer's shared structure (Status first, then who it's for, what it does, design decisions, roadmap, limitations, how to use it and developer notes) and is written for a recruiter or hiring manager to skim. Keep its "Status" and "Limitations" honest when things change, and state only facts that can be verified.
 - `.github/ISSUE_TEMPLATE/`: `task.md` and `decision.md`. Start every issue from one of them; the rules for issues and pull requests are in [Planning, building and reviewing](docs/operations.md#planning-building-and-reviewing).
 
 ## Running it
