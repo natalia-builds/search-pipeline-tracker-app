@@ -76,6 +76,7 @@ The icon is a white page with three lines and a green check mark on a blue round
 - **`build/icon.png`** is the master image: 1024 by 1024 pixels with transparent corners. electron-builder reads it from `build/` by default and makes the macOS (`.icns`), Windows (`.ico`) and Linux icons from it. A single image is enough, per electron-builder's documentation, which asks for at least 512 pixels for macOS and 256 for Windows and Linux.
 - **`docs/app-icon.svg`** is the source it is drawn from. It is kept out of `build/` on purpose, because a community report says extra images in that folder can confuse which one electron-builder picks.
 - **The margin is deliberate.** The blue square is 824 pixels wide on the 1024 pixel canvas, with transparent space around it, the way macOS app icons are normally drawn, so it doesn't look oversized next to other apps in the Dock.
+- **Nothing personal.** The icon holds no personal names or logos.
 - **To change it,** edit `docs/app-icon.svg` and run `npm run icon`, which redraws `build/icon.png`. Don't use macOS's QuickLook (`qlmanage`) to make the PNG: it fills the transparent areas with white, and the icon would show a white square around it.
 - **`npm run desktop`** shows the same icon in the macOS Dock. An installed app gets it from its own bundle.
 
