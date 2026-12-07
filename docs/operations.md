@@ -56,7 +56,7 @@ The app itself uses no outside services and has no keys. It makes no outside req
 | --- | --- | --- |
 | GitHub | Code, issues, milestones, the automated checks (GitHub Actions) and releases | No key is stored. The release job uses the token GitHub creates for each run (`github.token`). |
 
-GitHub's Dependabot alerts are turned on for the repository (repository Settings). They compare `package-lock.json` with GitHub's list of known security problems, show matches on the repository's Security tab, and notify the maintainer as their GitHub notification settings say. Dependabot's automatic fix pull requests ("security updates") are off.
+GitHub's Dependabot alerts are turned on for the repository (repository Settings). They compare `package-lock.json` with GitHub's list of known security problems, show matches on the repository's Security tab, and notify the maintainer as their GitHub notification settings say. Dependabot lists each advisory separately, so its count is higher than `npm audit`'s, which counts each package once: on 2026-12-06 it showed 19 open alerts (15 high, all `tar`, and 4 medium in `glob`, `minimatch` and `tar`) for the same findings. Dependabot's automatic fix pull requests ("security updates") are off.
 
 Signing keys and other secrets are not used. Adding any needs a decision recorded in an Issue first (see [CLAUDE.md](../CLAUDE.md#where-things-live)).
 
