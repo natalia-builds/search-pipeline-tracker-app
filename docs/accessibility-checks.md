@@ -39,12 +39,11 @@ const result = await axe.run(document, {
 
 Only the local preview has axe; `npm start`, the desktop app and the installers don't. Fix every violation. Look at each "needs review" item by hand. Automated tools catch only some problems, so continue with the checks below.
 
-The scan uses axe-core 4.10.2, pinned in `package.json`, and the automated check uses the same pinned copy. A local copy is used because the browser that Claude Code chats use won't load scripts from outside sites, and a pinned version keeps results comparable over time. To update axe, change the version in `package.json` and in this paragraph together.
+The scan uses axe-core 4.14.1, pinned in `package.json`, and the automated check uses the same pinned copy. A local copy is used because the browser that Claude Code chats use won't load scripts from outside sites, and a pinned version keeps results comparable over time. To update axe, change the version in `package.json` and in this paragraph together; [Updating axe](operations.md#updating-axe) says when.
 
 ### Known "needs review" items
 
-- Resume, the "Page limit" select (`#pageLimit`), light and dark: axe can't work out the background because the select's arrow is a background image. Checked on 2026-12-06 ([Issue #17](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/17)): text 13.49:1 in light mode and 13.44:1 in dark mode. Check again if the select's colors or arrow change.
-- Settings and backup, the claims field (`#sClaims`), light and dark: axe reports its background as partly covered by another element. Checked on 2026-12-06 ([Issue #17](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/17)): text 13.49:1 in light mode and 13.44:1 in dark mode. Check again if the field's colors or the Settings layout change.
+- Resume, the "Page limit" select (`#pageLimit`), light and dark: axe can't work out the background because the select's arrow is a background image. Checked on 2026-12-13 ([Issue #90](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/90)): text 13.49:1 in light mode and 13.44:1 in dark mode. Check again if the select's colors or arrow change.
 
 ## 2. Checks by hand
 
