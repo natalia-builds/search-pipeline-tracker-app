@@ -18,6 +18,7 @@
     "icon": "electron scripts/render-icon.mjs docs/app-icon.svg build/icon.png",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
+    "test:a11y": "playwright test",
     "preview:a11y": "node --disable-warning=ExperimentalWarning scripts/preview-a11y.mjs"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "jspdf": "^4.2.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "axe-core": "4.10.2",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",

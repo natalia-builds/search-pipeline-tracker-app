@@ -33,3 +33,10 @@ jobs:
       - run: npm run build
       # Starts the app the way `npm start` does and checks that it answers (scripts/smoke.mjs).
       - run: npm run smoke
+      # The accessibility check runs on one system only: the page is the same everywhere.
+      # Downloads the browser Playwright drives, and the system libraries it needs.
+      - if: matrix.os == 'ubuntu-latest' && matrix.node-version == '24'
+        run: npx playwright install --with-deps chromium
+      # Scans each section with axe (a11y/sections.a11y.mjs). Any violation fails the check.
+      - if: matrix.os == 'ubuntu-latest' && matrix.node-version == '24'
+        run: npm run test:a11y

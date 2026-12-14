@@ -30,6 +30,7 @@ npm test         # run the automated tests
 npm run build    # build the screens into dist/
 npm run smoke    # start the app the way `npm start` does, check that it answers, then stop it
 npm run dist     # build an unsigned installer for this computer's system into release/
+npm run test:a11y  # scan each section with axe in Chromium (after a build; see Accessibility checks)
 npm run preview:a11y  # serve the app with axe on port 4400 for the accessibility scan, with a scratch data folder
 ```
 
@@ -45,7 +46,7 @@ The hook runs only in Claude Code on a computer that has this repository checked
 
 There is no website to deploy. A change reaches people as a new installer on a GitHub release.
 
-1. **Every change goes through a pull request.** A GitHub ruleset named "Protect main" (repository Settings, Rules) requires a pull request, blocks force pushes and deletion of `main`, and applies to the maintainer too. It requires no approving reviews, because the maintainer is the only reviewer. It requires the six checks from `.github/workflows/test.yml` to pass, which run the tests, the build and the start-up smoke test on each system: `Test (ubuntu-latest, Node 22.23.4)`, `Test (ubuntu-latest, Node 24)`, `Test (windows-latest, Node 22.23.4)`, `Test (windows-latest, Node 24)`, `Test (macos-latest, Node 22.23.4)` and `Test (macos-latest, Node 24)`. The checks are required by their exact names, so renaming the job, the operating systems or the Node versions in `test.yml` leaves the old names required and blocks every merge until the ruleset is edited to match. Release tags (`v*`) are not affected.
+1. **Every change goes through a pull request.** A GitHub ruleset named "Protect main" (repository Settings, Rules) requires a pull request, blocks force pushes and deletion of `main`, and applies to the maintainer too. It requires no approving reviews, because the maintainer is the only reviewer. It requires the six checks from `.github/workflows/test.yml` to pass, which run the tests, the build and the start-up smoke test on each system, plus the accessibility check (`npm run test:a11y`) on the Ubuntu, Node 24 one: `Test (ubuntu-latest, Node 22.23.4)`, `Test (ubuntu-latest, Node 24)`, `Test (windows-latest, Node 22.23.4)`, `Test (windows-latest, Node 24)`, `Test (macos-latest, Node 22.23.4)` and `Test (macos-latest, Node 24)`. The checks are required by their exact names, so renaming the job, the operating systems or the Node versions in `test.yml` leaves the old names required and blocks every merge until the ruleset is edited to match. Release tags (`v*`) are not affected.
 
    The setting "Automatically delete head branches" (repository Settings, General) has been on since 2026-11-28, so GitHub deletes a pull request's branch on GitHub when it merges. Local copies are not touched, and because merges are squashed, Git treats the local branch as unmerged: delete it with `git branch -D <name>` once its pull request has merged.
 2. **Merging does not publish anything.** It changes `main`, and `test.yml` runs again there.
