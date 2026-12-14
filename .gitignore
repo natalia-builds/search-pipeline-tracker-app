@@ -170,5 +170,8 @@ backup*.json
 .DS_Store
 
 # editor/tool settings with paths on one person's machine
-.claude/
+# (except Claude Code's shared hook settings and hook scripts)
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 .astro/

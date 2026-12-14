@@ -35,6 +35,12 @@ npm run preview:a11y  # serve the app with axe on port 4400 for the accessibilit
 
 `npm run desktop` saves to the operating system's app-data folder, not the project's `data/`. To try it without touching that folder, see "Running it" in [CLAUDE.md](../CLAUDE.md#running-it).
 
+### Commit check for Claude Code
+
+`.claude/settings.json` registers a Claude Code hook, `.claude/hooks/check-commit.sh`, that runs before every `git commit` Claude Code makes. It refuses the commit when the branch is `main`, when a file that must never be committed would be included (`.env` files, `data/`, SQLite databases, `backup*.json`, `release/`), or when `npm test` or `npm run build` fails, and shows the reason. It also writes one line per check to `.claude/commit-check.log`, which Git ignores.
+
+The hook runs only in Claude Code on a computer that has this repository checked out. It does not run in Claude Code cloud sessions or for commits made outside Claude Code, so the same rules stay in [CLAUDE.md](../CLAUDE.md#workflow) and the required checks stay on GitHub.
+
 ## Publishing
 
 There is no website to deploy. A change reaches people as a new installer on a GitHub release.
