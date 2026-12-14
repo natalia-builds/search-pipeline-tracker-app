@@ -95,6 +95,13 @@ Signing keys and other secrets are not used. Adding any needs a decision recorde
 3. Once a stable release allows `tar` 8 (`npm view electron-builder@latest version`, then `npm view app-builder-lib@latest dependencies.tar` shows `^8` or higher), open an Issue to move to it. A new major version can need configuration changes, so the Issue builds the installer and runs the built app with a throwaway data folder, as [#77](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/77) did.
 4. Don't use `npm audit fix --force`, which moves back to electron-builder 25.1.0, and don't force `tar` 8 with npm `overrides`: electron-builder 26 isn't built for it.
 
+### Updating axe
+
+The accessibility scan uses an exact, pinned version of axe-core, so newer rules are missed until the pin moves. Every three months:
+
+1. Run `npm view axe-core version`.
+2. If it is newer than the `axe-core` version in `package.json`, open an Issue that follows steps 1 to 4 of [#90](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/90): install that exact version, run the automated check, repeat the scan by hand and update [the accessibility checks](accessibility-checks.md).
+
 ## Planning, building and reviewing
 
 Work is split between two Claude models: a more capable one (Opus) plans and reviews, and a faster one (Sonnet, at medium effort) builds. The plan lives in the GitHub Issue, so a build chat needs nothing else to start.
