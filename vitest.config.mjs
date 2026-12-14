@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    exclude: [...configDefaults.exclude, "**/.claude/**"],
+    // a11y/ holds Playwright files, run by `npm run test:a11y`.
+    exclude: [...configDefaults.exclude, "**/.claude/**", "a11y/**"],
   },
 });

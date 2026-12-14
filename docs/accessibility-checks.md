@@ -6,7 +6,14 @@ Use the production build (the `preview:a11y` script serves one), not only the de
 
 ## 1. Automated scan
 
-Start the local preview with axe included:
+`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, with sample data, at desktop and 375px widths, in light and dark mode. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
+
+```bash
+npm run build
+npm run test:a11y
+```
+
+For pages and states the automated check doesn't open, such as Resume's other tabs, the empty app and open forms, scan by hand. Start the local preview with axe included:
 
 ```bash
 npm run preview:a11y   # builds the app and serves it, with axe at /axe.min.js
@@ -32,7 +39,7 @@ const result = await axe.run(document, {
 
 Only the local preview has axe; `npm start`, the desktop app and the installers don't. Fix every violation. Look at each "needs review" item by hand. Automated tools catch only some problems, so continue with the checks below.
 
-The scan uses axe-core 4.10.2, pinned in `package.json`. A local copy is used because the browser that Claude Code chats use won't load scripts from outside sites, and a pinned version keeps results comparable over time. To update axe, change the version in `package.json` and in this paragraph together.
+The scan uses axe-core 4.10.2, pinned in `package.json`, and the automated check uses the same pinned copy. A local copy is used because the browser that Claude Code chats use won't load scripts from outside sites, and a pinned version keeps results comparable over time. To update axe, change the version in `package.json` and in this paragraph together.
 
 ### Known "needs review" items
 

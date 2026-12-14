@@ -156,6 +156,10 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
+# output of `npm run test:a11y` (Playwright)
+/test-results/
+/playwright-report/
+
 # installers built by `npm run dist`
 release/
 
