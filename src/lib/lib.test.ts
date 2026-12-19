@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applicationFlags, headlineChecks, resumeChecks, topOfRange } from "./checks";
 import { lineDiff, wordDiff } from "./diff";
 import { boldedMetrics, esc, plain, renderMarkdown, wordCount } from "./markdown";
-import { sampleLibrary } from "./sample";
+import { sampleLibrary, SAMPLES } from "./sample";
 import { exportBackup, loadLibrary, normalize, parseBackup, saveLibrary, STORAGE_KEY, type KeyValueStore } from "./storage";
 import { defaultSettings, emptyLibrary, isActive, STATUSES, type Application, type Settings } from "./types";
 
@@ -107,8 +107,19 @@ describe("application flags", () => {
   });
 });
 
-describe("sample data", () => {
-  const lib = sampleLibrary(new Date("2026-03-01T12:00:00Z"));
+describe("sample list", () => {
+  it("has unique ids, engineer first, and sampleLibrary() is the engineer sample", () => {
+    const ids = SAMPLES.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids[0]).toBe("engineer");
+    expect(ids).toContain("product");
+    const now = new Date("2026-03-01T12:00:00Z");
+    expect(sampleLibrary(now)).toEqual(SAMPLES[0].build(now));
+  });
+});
+
+describe.each(SAMPLES)("sample data: $label", (sample) => {
+  const lib = sample.build(new Date("2026-03-01T12:00:00Z"));
   const current = lib.versions.find((v) => v.id === lib.currentVersion)!;
   it("passes its own resume checks in every version, so each check is shown passing on purpose", () => {
     for (const v of lib.versions) {
