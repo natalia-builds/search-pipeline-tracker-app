@@ -1,9 +1,23 @@
-// A made-up job seeker, so people can try the app before entering their own details.
-// The settings below are written to match the resume text, so each check passes on purpose:
-// "10+ years in distributed systems" matches the experience claim, "5 direct reports" matches the
-// team size, and "Meridian Cloud" is the required phrase. The text avoids em and en dashes and
-// the default words to avoid.
+// Made-up job seekers, so people can try the app before entering their own details. SAMPLES lists
+// them, engineer first. The tests run every check over every entry, so a sample can't be added
+// without passing them.
+//
+// Each sample's settings are written to match its resume text, so each check passes on purpose,
+// and each text avoids em and en dashes and the default words to avoid:
+// - Engineer (Jordan Rivera): "10+ years in distributed systems" matches the experience claim,
+//   "5 direct reports" matches the team size, and "Meridian Cloud" is the required phrase.
+// - Product manager (Morgan Ellis): "9+ years in product" matches the experience claim,
+//   "4 direct reports" matches the team size, and "Brightline Payments" is the required phrase.
+// Both also have a second version with several kinds of change for Compare, a pay below the pay
+// floor, a role that requires relocation and an overdue next step, to show those flags.
 import { emptyLibrary, type Library } from "./types";
+
+export interface Sample {
+  id: "engineer" | "product";
+  label: string;
+  role: string;
+  build: (now?: Date) => Library;
+}
 
 const v1 = `# Jordan Rivera
 jordan.rivera@example.com | 555.010.0199 | Springfield
@@ -59,7 +73,7 @@ const v2 = v1
     "raising availability of the payments API from 99.9% to **99.99%**\n* Partnered with security to roll out mutual TLS across all services with no customer-visible downtime",
   );
 
-export function sampleLibrary(now = new Date()): Library {
+export function engineerLibrary(now = new Date()): Library {
   const day = (offset: number) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
   const lib = emptyLibrary();
   lib.settings = {
@@ -89,4 +103,93 @@ export function sampleLibrary(now = new Date()): Library {
   lib.headlines = [{ id: "h-1", n: 1, label: "v1", text: "Senior Software Engineer | Distributed systems and platform reliability | 99.99% availability for a payments API", note: "First headline", createdAt: day(-12) + "T12:00:00.000Z" }];
   lib.currentHeadline = "h-1";
   return lib;
+}
+
+const productV1 = `# Morgan Ellis
+morgan.ellis@example.com | 555.010.0142 | Riverton
+
+## Summary
+Product manager with **9+ years in product**, focused on payments and invoicing tools for small businesses.
+
+## Skills
+**Product:** discovery, roadmapping, pricing, experimentation
+**Data:** SQL, Amplitude, Looker, A/B testing
+**Delivery:** Agile, Jira, writing specs, launch planning
+**Collaboration:** design partnership, stakeholder updates, customer interviews
+
+## Experience
+### Brightline Payments
+Senior Product Manager\t2021 - Present
+* Led the invoicing redesign, cutting time to first payment by **31%** across **85,000** small business accounts
+* Defined pricing and packaging for three plan tiers, raising average revenue per account by **22%**
+* Ran **60** customer interviews and an experimentation program that shipped 14 tests in a year
+* Managed 4 direct reports across product and design
+
+### Harbor Software
+Product Manager\t2017 - 2021
+* Launched mobile receipts used by **120,000** businesses within the first year
+* Grew weekly active merchants from 18,000 to **41,000** by rebuilding onboarding
+* Cut support tickets about failed payments by **38%** with clearer error messages and retry rules
+* Wrote specs and ran launch planning for 12 releases with engineering, design and support
+
+### Quarry Analytics
+Associate Product Manager\t2015 - 2017
+* Built the first self-serve dashboard in Looker, now used by **300** customers
+* Raised trial-to-paid conversion from 6% to **9%** by testing changes to the signup flow
+
+## Education
+State University\tB.A. Economics`;
+
+const productV2 = productV1
+  .replace(
+    "focused on payments and invoicing tools for small businesses.",
+    "focused on helping small businesses get paid faster through payments and invoicing.",
+  )
+  .replace("**Data:** SQL, Amplitude, Looker, A/B testing", "**Data:** SQL, Amplitude, Looker, A/B testing, forecasting")
+  .replace("raising average revenue per account by **22%**", "raising average revenue per account by **27%**")
+  .replace(
+    "* Managed 4 direct reports across product and design",
+    "* Partnered with finance and engineering to launch instant payouts, now **18%** of payment volume\n* Managed 4 direct reports across product and design",
+  );
+
+export function productLibrary(now = new Date()): Library {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
+  const lib = emptyLibrary();
+  lib.settings = {
+    ...lib.settings,
+    name: "Morgan Ellis",
+    location: "Riverton",
+    mustInclude: ["Brightline Payments"],
+    experienceClaims: [{ area: "product", years: 9 }],
+    teamSizes: [4],
+    payFloor: 150000,
+  };
+  lib.versions = [
+    { id: "v-1", n: 1, label: "v1", note: "First version", content: productV1, createdAt: day(-30) + "T12:00:00.000Z" },
+    { id: "v-2", n: 2, label: "v2", note: "Led with payments results", content: productV2, createdAt: day(-12) + "T12:00:00.000Z" },
+  ];
+  lib.currentVersion = "v-2";
+  const base = { setup: "Remote", bonus: "Unknown", contact: "", url: "", notes: "", createdAt: day(-20), updatedAt: day(-2) };
+  lib.applications = [
+    { ...base, id: "a-1", company: "Northwind Finance", role: "Group Product Manager", status: "Interviewing", appliedOn: day(-20), versionId: "v-1", base: "$175K - $200K", nextStep: "Product sense interview", nextDate: day(3), bonus: "Mentioned" },
+    { ...base, id: "a-2", company: "Tidewater Labs", role: "Senior Product Manager", status: "Applied", appliedOn: day(-10), versionId: "v-2", base: "$130K - $145K", nextStep: "", nextDate: "", setup: "Requires relocation" },
+    { ...base, id: "a-3", company: "Cobalt Co", role: "Product Lead, Payments", status: "Interested", appliedOn: "", versionId: "", base: "", nextStep: "Ask Priya for an intro", nextDate: day(-1) },
+    { ...base, id: "a-4", company: "Granite Works", role: "Senior Product Manager", status: "Offer", appliedOn: day(-18), versionId: "v-2", base: "$165K - $185K", nextStep: "Reply to the offer", nextDate: day(4), bonus: "Mentioned" },
+  ];
+  lib.contacts = [
+    { id: "c-1", name: "Priya Nair", company: "Cobalt Co", title: "VP of Product", relationship: "Former colleague", reach: "priya@example.com", followUp: day(5), notes: "Offered to pass my resume along.", shares: [{ id: "s-1", versionId: "v-1", date: day(-25), note: "After coffee" }], createdAt: day(-25), updatedAt: day(-25) },
+  ];
+  lib.headlines = [{ id: "h-1", n: 1, label: "v1", text: "Senior Product Manager | Payments and invoicing for small businesses | Brightline Payments", note: "First headline", createdAt: day(-12) + "T12:00:00.000Z" }];
+  lib.currentHeadline = "h-1";
+  return lib;
+}
+
+export const SAMPLES: Sample[] = [
+  { id: "engineer", label: "Software engineer", role: "software engineer", build: engineerLibrary },
+  { id: "product", label: "Product manager", role: "product manager", build: productLibrary },
+];
+
+// The sample the app loads today: the engineer.
+export function sampleLibrary(now = new Date()): Library {
+  return engineerLibrary(now);
 }
