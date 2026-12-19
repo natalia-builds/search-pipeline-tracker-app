@@ -76,7 +76,7 @@ Signing keys and other secrets are not used. Adding any needs a decision recorde
 `docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of the sample data. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS with Google Chrome.
 
 1. Start the app with an empty scratch data folder: `SPT_DATA_DIR=<empty folder> npm start`.
-2. Open it and choose **Try it with sample data**, so the server holds the sample.
+2. Open it and choose **Software engineer** under **Try it with sample data**, so the server holds the sample.
 3. Capture it with headless Chrome and a throwaway profile:
 
    ```bash
