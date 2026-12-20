@@ -54,7 +54,8 @@ export function renderMarkdown(md: string): string {
       else {
         const [left, ...right] = txt.split("\t");
         const dates = right.join(" ").trim();
-        if (dates) out.push('<h4 class="co dated"><span>' + inline(left.trim()) + '</span><span class="r">' + inline(dates) + "</span></h4>");
+        // The space between the spans keeps the heading's spoken name as "Acme Corp 2019 - 2024", not "Corp2019".
+        if (dates) out.push('<h4 class="co dated"><span>' + inline(left.trim()) + '</span> <span class="r">' + inline(dates) + "</span></h4>");
         else out.push('<h4 class="co">' + inline(txt) + "</h4>");
       }
       first = false;

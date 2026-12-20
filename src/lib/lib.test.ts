@@ -25,7 +25,7 @@ describe("markdown", () => {
     expect(html).toContain("<li>Grew revenue <strong>40%</strong></li>");
   });
   it("moves the dates on a company heading with a Tab to the right", () => {
-    const dated = '<h4 class="co dated"><span>Acme Corp</span><span class="r">2019 - 2024</span></h4>';
+    const dated = '<h4 class="co dated"><span>Acme Corp</span> <span class="r">2019 - 2024</span></h4>';
     expect(renderMarkdown("# Pat Lee\n## Experience\n### Acme Corp\t2019 - 2024")).toContain(dated);
     expect(renderMarkdown("# Pat Lee\n## Experience\n### **Acme Corp**\t**2019 - 2024**")).toContain(dated);
     expect(renderMarkdown("# Pat Lee\n## Experience\n### Acme Corp")).toContain('<h4 class="co">Acme Corp</h4>');
