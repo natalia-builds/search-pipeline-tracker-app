@@ -9,7 +9,7 @@ The resume editor uses a few simple marks to know what's a heading, a bullet, or
 | A company or school name | `### ` then the name |
 | A bullet point | `* ` then the text |
 | **Bold** text, such as a key number | `**` on both sides: `**31%**` |
-| Dates lined up on the right | Press **Tab** between the job title and the dates |
+| Dates lined up on the right | Press **Tab** between the job title and the dates. The title is shown in bold. |
 | Your contact details, in smaller gray text | Put them on the line right after your name |
 
 In the editor, the Tab key types a tab. To move on to the next field, press Esc and then Tab, or press Shift+Tab to go back. The same help, with this example, is under **How to format your resume** above the editor.

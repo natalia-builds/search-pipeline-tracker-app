@@ -75,3 +75,29 @@ describe("PDF heading with a Tab", () => {
     expect(list.find((t) => t.text === "Acme Corp")?.x).toBe(48);
   });
 });
+
+// Each drawn text with the font and size it was drawn in. In tests the PDF uses Helvetica: F1 is regular, F2 is bold.
+const fonts = async (md: string) => {
+  const t = await (await makeResumePdf(md, 0, "/")).blob.text();
+  let font = "";
+  const out: { text: string; font: string }[] = [];
+  for (const m of t.matchAll(/\/(F\d+) ([\d.]+) Tf|\((.*?)\) Tj/g)) {
+    if (m[1]) font = `${m[1]} ${m[2]}`;
+    else out.push({ text: m[3], font });
+  }
+  return out;
+};
+
+describe("PDF job titles and company lines", () => {
+  it("draws the text before a Tab in bold and the company line one size larger", async () => {
+    const list = await fonts(
+      "# Pat Lee\n## Experience\n### Acme Corp\nProduct Manager\t2019 - 2024\n* Led a launch\n## Education\nState University\tB.A. Economics",
+    );
+    const font = (text: string) => list.find((t) => t.text === text)?.font;
+    expect(font("Product Manager")).toBe("F2 10.5");
+    expect(font("State University")).toBe("F2 10.5");
+    expect(font("Acme Corp")).toBe("F2 12");
+    expect(font("2019 - 2024")).toBe("F1 9.5");
+    expect(font("Led a launch")).toBe("F1 9.8");
+  });
+});
