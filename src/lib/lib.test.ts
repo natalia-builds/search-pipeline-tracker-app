@@ -126,6 +126,15 @@ describe("sample list", () => {
   });
 });
 
+describe("engineer sample with two roles at one company", () => {
+  it("shows the company dates and both Meridian Cloud roles", () => {
+    const lib = SAMPLES[0].build(new Date("2026-03-01T12:00:00Z"));
+    const html = renderMarkdown(lib.versions.find((v) => v.id === lib.currentVersion)!.content);
+    expect(html).toContain('<h4 class="co dated"><span>Meridian Cloud</span> <span class="r">2021 - Present</span></h4>');
+    expect(html).toContain('<div class="row"><span>Software Engineer II</span><span class="r">2021 - 2023</span></div>');
+  });
+});
+
 describe.each(SAMPLES)("sample data: $label", (sample) => {
   const lib = sample.build(new Date("2026-03-01T12:00:00Z"));
   const current = lib.versions.find((v) => v.id === lib.currentVersion)!;

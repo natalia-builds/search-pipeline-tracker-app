@@ -32,12 +32,14 @@ Software engineer with **10+ years in distributed systems**, focused on reliable
 **Practices:** CI/CD, observability (Prometheus, OpenTelemetry), on-call and incident response, design and code review
 
 ## Experience
-### Meridian Cloud
-Senior Software Engineer, Platform\t2021 - Present
+### Meridian Cloud\t2021 - Present
+Senior Software Engineer, Platform\t2023 - Present
 * Redesigned the event-processing pipeline (Go, Kafka), cutting p99 latency from 2.4s to **380ms** at **45,000** events per second
 * Led the move of 40 services from virtual machines to Kubernetes, reducing infrastructure cost by **28%** and deploy time from 45 minutes to 6
 * Introduced service-level objectives and error-budget alerts, raising availability of the payments API from 99.9% to **99.99%**
 * Tech lead for the platform team, with 5 direct reports; ran hiring, onboarding and quarterly planning
+Software Engineer II\t2021 - 2023
+* Built the internal deploy tool that cut release prep from a day to **2 hours** for 12 teams
 
 ### Lattice Data
 Software Engineer\t2018 - 2021

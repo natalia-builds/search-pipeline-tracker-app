@@ -7,6 +7,7 @@ The resume editor uses a few simple marks to know what's a heading, a bullet, or
 | Your name at the top | `# ` then your name, on the first line |
 | A section heading, such as Experience | `## ` then the heading |
 | A company or school name | `### ` then the name |
+| Two roles at one company | One `###` line for the company, with a Tab and your years there if you like. Then each job title, a Tab and its dates, with its bullets under it. |
 | A bullet point | `* ` then the text |
 | **Bold** text, such as a key number | `**` on both sides: `**31%**` |
 | Dates lined up on the right | Press **Tab** between the job title and the dates. The title is shown in bold. |
@@ -21,10 +22,12 @@ Here's a short example. The space before each date is a Tab.
 jordan.rivera@example.com | 555.010.0199 | Springfield
 
 ## Experience
-### Brightline Payments
+### Brightline Payments	2019 - Present
 Senior Product Manager	2021 - Present
 * Led an invoicing redesign that cut time to first payment by **31%**
 * Managed 4 direct reports across product and design
+Product Manager	2019 - 2021
+* Launched instant payouts, now **18%** of payment volume
 
 ## Education
 State University	B.A. Economics
