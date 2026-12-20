@@ -54,3 +54,24 @@ describe("page limit setting", () => {
     expect(normalize({ settings: { pageLimit: 99 } }).settings.pageLimit).toBe(1);
   });
 });
+
+// jsPDF writes an uncompressed PDF, so each drawn text and its x position can be read back.
+const texts = async (md: string) => {
+  const t = await (await makeResumePdf(md, 0, "/")).blob.text();
+  return [...t.matchAll(/([\d.]+) ([\d.]+) Td\s*\((.*?)\) Tj/g)].map((m) => ({ text: m[3], x: Number(m[1]) }));
+};
+
+describe("PDF heading with a Tab", () => {
+  it("draws the company at the left and its dates at the right, lined up with a row's dates", async () => {
+    const list = await texts("# Pat Lee\n## Experience\n### Acme Corp\t2019 - 2024\nProduct Manager\t2019 - 2024\n* Led a launch");
+    expect(list.find((t) => t.text === "Acme Corp")?.x).toBe(48);
+    expect(list.some((t) => t.text.includes("Acme Corp 2019"))).toBe(false);
+    const dates = list.filter((t) => t.text === "2019 - 2024");
+    expect(dates).toHaveLength(2);
+    expect(dates[0].x).toBe(dates[1].x);
+  });
+  it("leaves a heading without a Tab as it was", async () => {
+    const list = await texts("# Pat Lee\n## Experience\n### Acme Corp\n* Led a launch");
+    expect(list.find((t) => t.text === "Acme Corp")?.x).toBe(48);
+  });
+});

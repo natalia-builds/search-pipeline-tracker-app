@@ -51,7 +51,12 @@ export function renderMarkdown(md: string): string {
       const txt = m[2].replace(/\*\*/g, "");
       if (first) out.push('<p class="name">' + inline(txt) + "</p>");
       else if (level <= 2) out.push('<h3 class="sec">' + inline(txt) + "</h3>");
-      else out.push('<h4 class="co">' + inline(txt) + "</h4>");
+      else {
+        const [left, ...right] = txt.split("\t");
+        const dates = right.join(" ").trim();
+        if (dates) out.push('<h4 class="co dated"><span>' + inline(left.trim()) + '</span><span class="r">' + inline(dates) + "</span></h4>");
+        else out.push('<h4 class="co">' + inline(txt) + "</h4>");
+      }
       first = false;
       continue;
     }

@@ -164,7 +164,9 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
     }
     first = false;
     if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
-      const txt = clean(m[2]).replace(/\*\*/g, "");
+      const [headLeft, ...headRight] = m[2].split("\t");
+      const txt = clean(m[1].length <= 2 ? m[2] : headLeft).replace(/\*\*/g, "").trim();
+      const headDates = m[1].length <= 2 ? "" : clean(headRight.join(" ")).replace(/\*\*/g, "").trim();
       if (m[1].length <= 2) {
         y += (tight ? 5 : 8) * s;
         need(24);
@@ -180,6 +182,12 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
       } else {
         y += 4;
         need(14);
+        if (headDates) {
+          doc.setFont(FACE, "normal");
+          doc.setFontSize(9.5 * s);
+          doc.setTextColor(...MUT);
+          doc.text(headDates, R, y, { align: "right" });
+        }
         rich([{ t: txt, b: true, url: null }], M, 11 * s, 13.5 * s);
       }
       continue;
