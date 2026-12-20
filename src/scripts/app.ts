@@ -3,7 +3,7 @@
 import { applicationFlags, HEADLINE_MAX, headlineChecks, resumeChecks, type Check } from "../lib/checks";
 import { lineDiff, wordDiff } from "../lib/diff";
 import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } from "../lib/markdown";
-import { sampleLibrary } from "../lib/sample";
+import { SAMPLES } from "../lib/sample";
 import { openServerStore } from "../lib/serverStore";
 import { isStalePageError, STALE_PAGE_MESSAGE } from "../lib/stale";
 import { headlineSaveBlocker, normalizeHeadline, resumeSaveBlocker, type SaveBlocker } from "../lib/saveRules";
@@ -351,12 +351,21 @@ function formatHelpHtml(open: boolean) {
   </details>`;
 }
 
+// One button per sample, under a visible label. The button text is the sample's label, so the
+// visible text and the accessible name match. Each place that shows the group passes its own
+// label id, so the ids stay unique if both ever appear on one screen.
+function sampleButtons(labelId: string, extraClass = "") {
+  const buttons = SAMPLES.map((s) => `<button class="btn" data-act="sample" data-id="${esc(s.id)}">${esc(s.label)}</button>`).join("");
+  return `<div class="sample-pick${extraClass ? ` ${extraClass}` : ""}" role="group" aria-labelledby="${labelId}"><span id="${labelId}">Try it with sample data:</span>${buttons}</div>`;
+}
+
 function welcomeHtml() {
   return `<div class="empty-state">
     <h3>Start with your resume</h3>
     <p>Paste your resume into the editor and save it as your first version. Each time you tailor it, save a new version, then link it to the application or person it went to.</p>
     <p>Everything you enter is saved in a file on this computer. Nothing is sent anywhere.</p>
-    <div class="bar"><button class="btn primary" data-tab="edit">Paste your resume</button><button class="btn" data-act="sample">Try it with sample data</button><button class="btn" data-section="settings">Restore a backup</button></div>
+    <div class="bar"><button class="btn primary" data-tab="edit">Paste your resume</button><button class="btn" data-section="settings">Restore a backup</button></div>
+    ${sampleButtons("samplePickWelcome")}
   </div>`;
 }
 
@@ -686,7 +695,7 @@ function settingsHtml() {
     <p class="hint">A backup is a file you keep. Use it to move to another computer, or to recover if the data folder is lost. The app also keeps a copy of your data from each day you make changes, for the last 30 days.</p>
     <div class="bar"><button class="btn primary" data-act="backup"${hasData() ? "" : " disabled"}>Download backup</button>
       <label class="btn file-btn">Restore from a backup file<input type="file" id="restoreFile" accept=".json,application/json" class="sr-only"></label>
-      ${hasData() ? "" : `<button class="btn" data-act="sample">Load sample data</button>`}</div>
+      ${hasData() ? "" : sampleButtons("samplePickSettings")}</div>
     ${S.pendingRestore ? `<div class="banner" role="alert"><span>Replace everything here with the backup? The backup has ${S.pendingRestore.versions.length} resume versions, ${S.pendingRestore.applications.length} applications and ${S.pendingRestore.contacts.length} contacts. What's here now will be lost unless you download a backup first.</span><span class="bar"><button class="btn small danger" data-act="restoreyes">Replace with backup</button><button class="btn small" data-act="restoreno">Cancel</button></span></div>` : ""}
   </section>
   <form class="panel settings" id="settingsForm" aria-labelledby="detailsH" novalidate>
@@ -1189,11 +1198,13 @@ function handleAction(el: HTMLElement) {
     case "rawcopy":
       if (loaded.raw) download(new Blob([loaded.raw], { type: "application/json" }), "job-search-unreadable-data.json");
       return;
-    case "sample":
+    case "sample": {
       if (hasData()) return;
-      commit((l) => Object.assign(l, sampleLibrary()), "Loaded sample data for a made-up job seeker. Delete it in Settings when you're ready to add your own.");
+      const sample = SAMPLES.find((s) => s.id === id) ?? SAMPLES[0];
+      commit((l) => Object.assign(l, sample.build()), `Loaded sample data for a made-up ${sample.role}. Delete it in Settings when you're ready to add your own.`);
       S.tab = "preview";
       return goTo("resume");
+    }
     case "restoreyes":
       if (!S.pendingRestore) return;
       commit((l) => Object.assign(l, emptyLibrary(), S.pendingRestore), "Backup restored.");

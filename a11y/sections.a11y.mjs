@@ -48,7 +48,7 @@ test.beforeAll(async ({ browser }) => {
   await page.goto(`${url}/`);
   // The app saves in the background, so wait for the save too, not only the message.
   const saved = page.waitForResponse((r) => r.url().endsWith("/api/library") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Try it with sample data" }).click();
+  await page.getByRole("group", { name: "Try it with sample data:" }).getByRole("button", { name: "Software engineer" }).click();
   await expect(page.locator("#status")).toContainText("Loaded sample data");
   expect((await saved).ok()).toBe(true);
   await page.close();
