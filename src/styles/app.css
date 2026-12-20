@@ -117,6 +117,8 @@ html { scroll-padding-top: 80px; }
 .sheet .contact { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
 .sheet h3.sec { font-size: 15px; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 3px; margin: 18px 0 8px; font-weight: 600; }
 .sheet h4.co { font-size: 14px; margin: 12px 0 2px; font-weight: 600; }
+.sheet h4.co.dated { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.sheet h4.co .r { font-size: 13px; color: var(--muted); font-weight: 400; }
 .sheet .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 8px 0 2px; }
 .sheet .row .r { font-size: 13px; color: var(--muted); }
 .sheet ul { margin: 4px 0 6px; padding-left: 18px; }
