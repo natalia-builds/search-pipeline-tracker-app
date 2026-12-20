@@ -21,7 +21,7 @@ npm run preview:a11y   # builds the app and serves it, with axe at /axe.min.js
 
 The preview saves to a new temporary data folder that is deleted when it stops, so it never reads or changes `data/tracker.sqlite`. It listens on port 4400, so it can run beside `npm start` (port 4321). Stop it with Ctrl+C, which also removes the copy of axe from `dist/`.
 
-The app is one page with five sections. Open <http://localhost:4400>, open Resume and choose "Try it with sample data", then open each section in turn (Resume, Applications, Contacts, LinkedIn headline, Settings and backup). Run this in the browser console, or with the browser's JavaScript tool, on each section in light and then dark mode:
+The app is one page with five sections. Open <http://localhost:4400>, open Resume and choose "Software engineer" under "Try it with sample data:", then open each section in turn (Resume, Applications, Contacts, LinkedIn headline, Settings and backup). Run this in the browser console, or with the browser's JavaScript tool, on each section in light and then dark mode:
 
 ```js
 await new Promise((resolve, reject) => {
