@@ -332,7 +332,7 @@ function formatHelpHtml(open: boolean) {
     ["A company or school", "<code>### Brightline Payments</code>"],
     ["A bullet point", "<code>* Led the redesign</code>"],
     ["Bold text, such as a key number", "<code>**31%**</code>"],
-    ["Dates lined up on the right", "The job title, then the Tab key, then the dates"],
+    ["Dates lined up on the right", "The job title, then the Tab key, then the dates. The title is shown in bold."],
     ["Contact details in smaller text", "Put them on the line right after your name"],
   ];
   return `<details class="format-help" id="formatHelp"${open ? " open" : ""}>

@@ -188,7 +188,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
           doc.setTextColor(...MUT);
           doc.text(headDates, R, y, { align: "right" });
         }
-        rich([{ t: txt, b: true, url: null }], M, 11 * s, 13.5 * s);
+        rich([{ t: txt, b: true, url: null }], M, 12 * s, 14.5 * s);
       }
       continue;
     }
@@ -201,7 +201,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
       doc.setFontSize(9.5 * s);
       doc.setTextColor(...MUT);
       doc.text(r, R, y, { align: "right" });
-      rich(runs(left), M, 10.5 * s, 13 * s);
+      rich(runs(left).map((r) => ({ ...r, b: true })), M, 10.5 * s, 13 * s);
       continue;
     }
     if (/(\d{3}[.\-\s]\d{3}[.\-\s]\d{4})|@/.test(line) && y < M + 60) {
