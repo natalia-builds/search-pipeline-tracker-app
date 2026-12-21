@@ -12,7 +12,7 @@ export const unesc = (s: string): string => s.replace(/\\([-$~*_#\[\]().!+])/g, 
 export const BOLD_ITALIC = /\*\*\*(?!\s)([^*]+?)(?<!\s)\*\*\*/g;
 // An italic mark opens after the start of the text or a character that isn't a letter, digit, _ or *,
 // and closes before the end or such a character, so snake_case, first_last@example.com and 2*3*4 stay as typed.
-export const ITALIC = /(^|[^\p{L}\p{N}_*\\])([*_])(?![\s*_])((?:(?!\2).)+?)(?<![\s\\])\2(?![\p{L}\p{N}*])/gu;
+export const ITALIC = /(^|[^\p{L}\p{N}_*\\])([*_])(?![\s*_])((?:(?!\2).)+?)(?<![\s\\])\2(?![\p{L}\p{N}_*])/gu;
 /** Removes bold and italic marks, keeping the text. */
 export const stripMarks = (s: string): string => s.replace(BOLD_ITALIC, "$1").replace(/\*\*/g, "").replace(ITALIC, "$1$3");
 
