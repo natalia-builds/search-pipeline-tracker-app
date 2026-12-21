@@ -69,5 +69,13 @@ describe("tidyPasted", () => {
   });
   it("handles Windows line endings", () => {
     expect(tidyPasted("* a\r\nb").text).toBe("* a b");
+    expect(tidyPasted("• a\r\nb").text).toBe("* a b");
+  });
+  it("turns every planned bullet symbol into a bullet, when a space or Tab follows it", () => {
+    for (const symbol of ["•", "◦", "▪", "▫", "●", "○", "■", "□", "‣", "⁃", "–", "·"]) {
+      expect(tidyPasted(`${symbol} Led a launch`), symbol).toEqual({ text: "* Led a launch", bullets: 1, joined: 0, tabs: 0 });
+      expect(tidyPasted(`${symbol}\tLed a launch`).text, symbol).toBe("* Led a launch");
+    }
+    expect(tidyPasted("–2019 note").text).toBe("–2019 note");
   });
 });

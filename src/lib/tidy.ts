@@ -4,7 +4,8 @@ import { DATE, RANGE_AT_END } from "./checks";
 // bullet's wrapped lines when the next line clearly continues it, and puts a
 // Tab before a date range at the end of a line. Safe to run twice.
 
-const SYMBOL_BULLET = /^\s*[•◦▪▫‣⁃–]\s*/;
+// A bullet symbol must be followed by a space or Tab, so a line that only starts with a dash stays as it is.
+const SYMBOL_BULLET = /^\s*[•◦▪▫●○■□‣⁃–·]\s+/;
 const MARKDOWN_BULLET = /^\s*[*-]\s/;
 const HEADING = /^\s*#{1,2}\s/;
 const DATES_AT_END = new RegExp(`\\s+(${DATE}\\s*(?:-|–|—|to)\\s*${DATE}\\s*)$`, "i");
