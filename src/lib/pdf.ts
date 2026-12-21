@@ -6,6 +6,8 @@ import { unesc } from "./markdown";
 export interface Fonts {
   regular: string;
   bold: string;
+  italic: string;
+  boldItalic: string;
 }
 
 function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts | null, tight: boolean): JsPDF {
@@ -18,6 +20,10 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
     doc.addFont("Carlito-Regular.ttf", "Carlito", "normal");
     doc.addFileToVFS("Carlito-Bold.ttf", fonts.bold);
     doc.addFont("Carlito-Bold.ttf", "Carlito", "bold");
+    doc.addFileToVFS("Carlito-Italic.ttf", fonts.italic);
+    doc.addFont("Carlito-Italic.ttf", "Carlito", "italic");
+    doc.addFileToVFS("Carlito-BoldItalic.ttf", fonts.boldItalic);
+    doc.addFont("Carlito-BoldItalic.ttf", "Carlito", "bolditalic");
     FACE = "Carlito";
     s *= 1.1;
     L = 0.92;
@@ -227,7 +233,12 @@ async function loadFonts(base: string): Promise<Fonts | null> {
     return btoa(s);
   };
   try {
-    fontCache = { regular: await b64(base + "fonts/Carlito-Regular.ttf"), bold: await b64(base + "fonts/Carlito-Bold.ttf") };
+    fontCache = {
+      regular: await b64(base + "fonts/Carlito-Regular.ttf"),
+      bold: await b64(base + "fonts/Carlito-Bold.ttf"),
+      italic: await b64(base + "fonts/Carlito-Italic.ttf"),
+      boldItalic: await b64(base + "fonts/Carlito-BoldItalic.ttf"),
+    };
   } catch {
     fontCache = null; // Falls back to Helvetica, which is built into every PDF reader.
   }
