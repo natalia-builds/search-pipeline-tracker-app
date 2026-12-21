@@ -42,6 +42,8 @@ npm run preview:a11y  # serve the app with axe on port 4400 for the accessibilit
 
 The hook runs only in Claude Code on a computer that has this repository checked out. It does not run in Claude Code cloud sessions or for commits made outside Claude Code, so the same rules stay in [CLAUDE.md](../CLAUDE.md#workflow) and the required checks stay on GitHub.
 
+The same file also sets `"attribution": { "pr": "" }`, so Claude Code adds no "Generated with Claude Code" line to pull request descriptions, including in cloud sessions, which read this file from the repository. The `Co-Authored-By` line on commits stays.
+
 ## Publishing
 
 There is no website to deploy. A change reaches people as a new installer on a GitHub release.
