@@ -73,6 +73,29 @@ Signing keys and other secrets are not used. Adding any needs a decision recorde
 
 ## Recurring chores
 
+### Fonts
+
+The PDF uses four files in `public/fonts/`: `Carlito-Regular.ttf`, `Carlito-Bold.ttf`, `Carlito-Italic.ttf` and `Carlito-BoldItalic.ttf`. They are subsets of Carlito 1.104, a metric-compatible stand-in for Calibri, licensed under the SIL Open Font License (`public/fonts/OFL.txt`). Each holds 199 characters (basic Latin, Latin-1, curly quotes, the bullet, the ellipsis and the figure dash), with hinting and typographic features removed. They are read from the app itself, never from the internet.
+
+The sources are in Google's fonts repository (`google/fonts`, folder `ofl/carlito`) at commit `605c9f29dd5770762bd7ee8ea8ac4ae7664b2b7b`. They were subset with fontTools 4.60.2 in a throwaway environment outside the repository. Run the commands from a new empty folder, replacing `<repo>` with the path to the project:
+
+```bash
+python3 -m venv /tmp/spt-fonttools
+/tmp/spt-fonttools/bin/pip install 'fonttools==4.60.2'
+mkdir /tmp/spt-fonts && cd /tmp/spt-fonts
+for f in Carlito-Regular Carlito-Italic Carlito-BoldItalic; do
+  gh api -H 'Accept: application/vnd.github.raw' "repos/google/fonts/contents/ofl/carlito/$f.ttf?ref=605c9f29dd5770762bd7ee8ea8ac4ae7664b2b7b" > $f.ttf
+done
+U="U+0020-007E,U+00A0-00AC,U+00AE-00FF,U+2012,U+2018-201D,U+2022,U+2026"
+/tmp/spt-fonttools/bin/pyftsubset Carlito-Regular.ttf --unicodes="$U" --no-hinting --layout-features='' --output-file=check-Regular.ttf
+cmp check-Regular.ttf <repo>/public/fonts/Carlito-Regular.ttf && echo "method reproduces the bundled font"
+for f in Italic BoldItalic; do
+  /tmp/spt-fonttools/bin/pyftsubset Carlito-$f.ttf --unicodes="$U" --no-hinting --layout-features='' --output-file=<repo>/public/fonts/Carlito-$f.ttf
+done
+```
+
+The `cmp` line must print its message: it shows the method rebuilds the bundled Regular file byte for byte. The results must be 21,284 bytes for `Carlito-Italic.ttf` (SHA-256 `2e363ab72758c4918660715ab749d4a576d4aaed3a254794887d372669ef35e9`) and 27,292 bytes for `Carlito-BoldItalic.ttf` (SHA-256 `bf7ddc5805b59316350ca263ffd10001e6cefbcfff99092e5303ef4b511d83e8`). To add characters, widen `U` and rebuild all four files from the same commit. The same command, run on `Carlito-Bold.ttf` from that commit, also rebuilds the bundled `Carlito-Bold.ttf` byte for byte. The two italic files add about 8 KB to every PDF, because the PDF carries each registered font even before any text uses it.
+
 ### Retaking the README screenshot
 
 `docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of the sample data. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS with Google Chrome.
