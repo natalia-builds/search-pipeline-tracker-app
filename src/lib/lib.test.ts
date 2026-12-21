@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationFlags, headlineChecks, resumeChecks, topOfRange } from "./checks";
+import { applicationFlags, headlineChecks, resumeChecks, topOfRange, untabbedDateLines } from "./checks";
 import { lineDiff, wordDiff } from "./diff";
 import { boldedMetrics, esc, plain, renderMarkdown, wordCount } from "./markdown";
 import { sampleLibrary, SAMPLES } from "./sample";
@@ -54,13 +54,28 @@ describe("diff", () => {
 });
 
 describe("resume checks", () => {
-  it("runs no personal checks when settings are empty", () => {
+  it("runs only the date-format check when settings are empty", () => {
     const res = resumeChecks("8 years in product", settings({ toneWords: [], flagDashes: false }));
-    expect(res).toEqual([]);
+    expect(res).toEqual([{ level: "ok", text: "Dates have a Tab before them." }]);
+  });
+  it("warns about a line with spaces before its dates, naming it and counting the rest", () => {
+    const s = settings({ toneWords: [], flagDashes: false });
+    const tail = "has spaces before its dates, not a Tab. Put a Tab before the dates so they line up on the right.";
+    const two = resumeChecks("Senior PM   2021 - Present\nPM   2019 - 2021", s)[0];
+    expect(two.level).toBe("warn");
+    expect(two.text).toBe(`"Senior PM 2021 - Present" ${tail} 1 more line like this.`);
+    expect(resumeChecks("Senior PM   2021 - Present", s)[0].text).toBe(`"Senior PM 2021 - Present" ${tail}`);
+    const three = resumeChecks("A   2021 - 2022\nB   2021 - 2022\nC   2021 - 2022", s)[0];
+    expect(three.text.endsWith("2 more lines like this.")).toBe(true);
+  });
+  it("shortens a long line named in the warning to 60 characters", () => {
+    const long = `${"Very long job title ".repeat(6)}2019 - 2021`;
+    const text = resumeChecks(long, settings({ toneWords: [], flagDashes: false }))[0].text;
+    expect(text.startsWith(`"${"Very long job title ".repeat(6).slice(0, 60)}…"`)).toBe(true);
   });
   it("flags dashes, missing phrases and tone words", () => {
     const res = resumeChecks("I am passionate — truly", settings({ mustInclude: ["Acme"] }));
-    expect(res.map((r) => r.level)).toEqual(["fail", "fail", "warn"]);
+    expect(res.map((r) => r.level)).toEqual(["ok", "fail", "fail", "warn"]);
   });
   it("checks experience years against settings, matching the longest area first", () => {
     const s = settings({ experienceClaims: [{ area: "product", years: 12 }, { area: "product leadership", years: 8 }] });
@@ -75,6 +90,38 @@ describe("resume checks", () => {
   });
   it("treats regex characters in settings as plain text", () => {
     expect(() => resumeChecks("C++ dev", settings({ mustInclude: ["C++"], toneWords: ["a.b"] }))).not.toThrow();
+  });
+});
+
+describe("untabbedDateLines", () => {
+  const caught = [
+    "Senior Product Manager   2021 - Present",
+    "Senior PM Jan 2021 - Present",
+    "Senior PM 01/2021 - 12/2023",
+    "Product Manager 2019 to 2021",
+    "Product Manager 2019-2021",
+    "### Acme Corp 2019 - 2024",
+  ];
+  it.each(caught)("catches %j", (line) => {
+    expect(untabbedDateLines(line)).toHaveLength(1);
+  });
+  const notCaught = [
+    "Senior Product Manager\t2021 - Present",
+    "### Acme Corp\t2019 - 2024",
+    "* Led a launch 2019 - 2021",
+    "- Led a launch 2019 - 2021",
+    "## Experience 2019 - 2024",
+    "# Pat Lee 2019 - 2024",
+    "AWS Certified Solutions Architect 2022",
+    "Published in Nature, 2021",
+    "Software engineer focused on payments since 2019",
+    "",
+  ];
+  it.each(notCaught)("does not catch %j", (line) => {
+    expect(untabbedDateLines(line)).toEqual([]);
+  });
+  it("cleans each caught line and keeps their order", () => {
+    expect(untabbedDateLines("### **Acme Corp** 2019 - 2024\r\nSome text\r\nPM   2015 - 2018")).toEqual(["Acme Corp 2019 - 2024", "PM 2015 - 2018"]);
   });
 });
 
