@@ -94,7 +94,7 @@ for f in Italic BoldItalic; do
 done
 ```
 
-The `cmp` line must print its message: it shows the method rebuilds the bundled Regular file byte for byte. The results must be 21,284 bytes for `Carlito-Italic.ttf` (SHA-256 `2e363ab72758c4918660715ab749d4a576d4aaed3a254794887d372669ef35e9`) and 27,292 bytes for `Carlito-BoldItalic.ttf` (SHA-256 `bf7ddc5805b59316350ca263ffd10001e6cefbcfff99092e5303ef4b511d83e8`). To add characters, widen `U` and rebuild all four files from the same commit. Only the Regular file was compared byte for byte; `Carlito-Bold.ttf` was not rebuilt with this command.
+The `cmp` line must print its message: it shows the method rebuilds the bundled Regular file byte for byte. The results must be 21,284 bytes for `Carlito-Italic.ttf` (SHA-256 `2e363ab72758c4918660715ab749d4a576d4aaed3a254794887d372669ef35e9`) and 27,292 bytes for `Carlito-BoldItalic.ttf` (SHA-256 `bf7ddc5805b59316350ca263ffd10001e6cefbcfff99092e5303ef4b511d83e8`). To add characters, widen `U` and rebuild all four files from the same commit. The same command, run on `Carlito-Bold.ttf` from that commit, also rebuilds the bundled `Carlito-Bold.ttf` byte for byte. The two italic files add about 8 KB to every PDF, because the PDF carries each registered font even before any text uses it.
 
 ### Retaking the README screenshot
 
