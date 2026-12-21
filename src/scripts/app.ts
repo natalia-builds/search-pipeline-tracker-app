@@ -710,7 +710,7 @@ function settingsHtml() {
     ${field("sMust", "Must include", "Words every resume version should contain, such as your current employer. Separate with commas.", input("sMust", listText(s.mustInclude)))}
     ${field("sClaims", "Years of experience", "One per line, as you write it on your resume, for example: 12 in product. The check flags any version that says a different number.", area("sClaims", s.experienceClaims.map((c) => `${c.years} in ${c.area}`).join("\n")))}
     ${field("sTeams", "Team sizes", 'The numbers of direct reports on your resume, separated by commas. Any other "N direct reports" gets flagged.', input("sTeams", s.teamSizes.join(", "), true, ' inputmode="numeric"'))}
-    ${field("sTone", "Words to avoid", "Separate with commas.", input("sTone", listText(s.toneWords)))}
+    ${field("sTone", "Words to avoid", "Words you don't want in any version, such as excited or passionate. Separate with commas.", input("sTone", listText(s.toneWords)))}
     <div class="field"><label class="check-lbl"><input type="checkbox" id="sDashes"${dashes ? " checked" : ""}> Flag em and en dashes</label></div>
     ${field("sPay", "Lowest pay you're targeting", "Applications whose posted range tops out below this get a flag. Leave blank to turn this off.", input("sPay", s.payFloor ? String(s.payFloor) : "", true, ' inputmode="numeric" autocomplete="off"'))}
     ${field("sSetups", "Work setups", "The choices in the application form, separated by commas.", input("sSetups", listText(s.workSetups)))}

@@ -81,6 +81,8 @@ export function engineerLibrary(now = new Date()): Library {
   lib.settings = {
     ...lib.settings,
     name: "Jordan Rivera",
+    toneWords: ["excited", "thrilled", "passionate", "energized"],
+    flagDashes: true,
     location: "Springfield",
     mustInclude: ["Meridian Cloud"],
     experienceClaims: [{ area: "distributed systems", years: 10 }],
@@ -160,6 +162,8 @@ export function productLibrary(now = new Date()): Library {
   lib.settings = {
     ...lib.settings,
     name: "Morgan Ellis",
+    toneWords: ["excited", "thrilled", "passionate", "energized"],
+    flagDashes: true,
     location: "Riverton",
     mustInclude: ["Brightline Payments"],
     experienceClaims: [{ area: "product", years: 9 }],
