@@ -101,3 +101,28 @@ describe("PDF job titles and company lines", () => {
     expect(font("Led a launch")).toBe("F1 9.8");
   });
 });
+
+describe("PDF italics", () => {
+  it("draws *text*, _text_ and ***text*** in italic and bold italic, and removes marks elsewhere", async () => {
+    const md = [
+      "# *Pat* Lee",
+      "## Publications",
+      "* *Nature* paper",
+      "* ***Bold italic*** entry",
+      "* _Journal_ entry",
+      "## Experience",
+      "### *Acme* Corp",
+      "*Lead* Engineer\t*2019* - 2024",
+    ].join("\n");
+    const list = await fonts(md);
+    const font = (text: string) => list.find((t) => t.text.trim() === text)?.font.split(" ")[0];
+    expect(font("Nature")).toBe("F3");
+    expect(font("Journal")).toBe("F3");
+    expect(font("Bold italic")).toBe("F4");
+    expect(font("paper")).toBe("F1");
+    expect(font("Acme Corp")).toBe("F2");
+    expect(font("Lead")).toBe("F4");
+    expect(font("Engineer")).toBe("F2");
+    expect(list.some((t) => /[*_]/.test(t.text))).toBe(false);
+  });
+});

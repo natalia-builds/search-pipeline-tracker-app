@@ -1,5 +1,5 @@
 // Turns the resume's simple Markdown into HTML for the preview, or into plain text for copying.
-// Supported: # headings, * or - bullets, **bold**, [text](url) links, and a tab between a title and its dates.
+// Supported: # headings, * or - bullets, **bold**, *italic* or _italic_, ***bold italic***, [text](url) links, and a tab between a title and its dates.
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
@@ -9,10 +9,19 @@ export const esc = (s: unknown): string => String(s ?? "").replace(/[&<>"']/g, (
 /** Removes backslash escapes that Google Docs adds when exporting Markdown, such as \- or \$. */
 export const unesc = (s: string): string => s.replace(/\\([-$~*_#\[\]().!+])/g, "$1");
 
+export const BOLD_ITALIC = /\*\*\*(?!\s)([^*]+?)(?<!\s)\*\*\*/g;
+// An italic mark opens after the start of the text or a character that isn't a letter, digit, _ or *,
+// and closes before the end or such a character, so snake_case, first_last@example.com and 2*3*4 stay as typed.
+export const ITALIC = /(^|[^\p{L}\p{N}_*\\])([*_])(?![\s*_])((?:(?!\2).)+?)(?<![\s\\])\2(?![\p{L}\p{N}_*])/gu;
+/** Removes bold and italic marks, keeping the text. */
+export const stripMarks = (s: string): string => s.replace(BOLD_ITALIC, "$1").replace(/\*\*/g, "").replace(ITALIC, "$1$3");
+
 function inline(s: string): string {
   let t = esc(unesc(s));
   t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1");
+  t = t.replace(BOLD_ITALIC, "<strong><em>$1</em></strong>");
   t = t.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
+  t = t.replace(ITALIC, "$1<em>$3</em>");
   return t;
 }
 
@@ -48,7 +57,7 @@ export function renderMarkdown(md: string): string {
     close();
     if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
       const level = m[1].length;
-      const txt = m[2].replace(/\*\*/g, "");
+      const txt = stripMarks(m[2]);
       if (first) out.push('<p class="name">' + inline(txt) + "</p>");
       else if (level <= 2) out.push('<h3 class="sec">' + inline(txt) + "</h3>");
       else {
@@ -62,7 +71,7 @@ export function renderMarkdown(md: string): string {
       continue;
     }
     if (first && /^\*\*[^*]+\*\*$/.test(line.trim())) {
-      out.push('<p class="name">' + inline(line.replace(/\*\*/g, "")) + "</p>");
+      out.push('<p class="name">' + inline(stripMarks(line)) + "</p>");
       first = false;
       continue;
     }
@@ -70,7 +79,7 @@ export function renderMarkdown(md: string): string {
     if (line.includes("\t")) {
       const [left, ...right] = line.split("\t");
       out.push(
-        '<div class="row"><span>' + inline(left) + '</span><span class="r">' + inline(right.join(" ").replace(/\*\*/g, "")) + "</span></div>",
+        '<div class="row"><span>' + inline(left) + '</span><span class="r">' + inline(stripMarks(right.join(" "))) + "</span></div>",
       );
       continue;
     }
@@ -92,9 +101,9 @@ export function plain(md: string): string {
     .map((l) => {
       let t = unesc(l)
         .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
-        .replace(/\*\*/g, "")
         .replace(/^#{1,6}\s+/, "");
-      t = t.replace(/^\s*[*-]\s+/, "- ").replace(/\t+/, "  |  ");
+      t = t.replace(/^\s*[*-]\s+/, "- ");
+      t = stripMarks(t).replace(/\t+/, "  |  ");
       return t;
     })
     .join("\n")

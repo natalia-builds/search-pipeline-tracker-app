@@ -335,6 +335,7 @@ function formatHelpHtml(open: boolean) {
     ["Two roles at one company", "One <code>###</code> line for the company, with a Tab and your years there if you like. Then each job title, a Tab and its dates, with its bullets under it."],
     ["A bullet point", "<code>* Led the redesign</code>"],
     ["Bold text, such as a key number", "<code>**31%**</code>"],
+    ["Italic text, such as a publication title", "<code>*Nature*</code> or <code>_Nature_</code>, and <code>***both***</code> for bold italic"],
     ["Dates lined up on the right", "The job title, then the Tab key, then the dates. The title is shown in bold."],
     ["Contact details in smaller text", "Put them on the line right after your name"],
   ];
