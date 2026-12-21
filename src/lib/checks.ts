@@ -23,9 +23,9 @@ function toneCheck(text: string, words: string[], verb: string): Check | null {
 }
 
 const MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?";
-const DATE = `(?:(?:${MONTH}\\s+|\\d{1,2}/)?(?:19|20)\\d{2}|Present|Current|Now|Today)`;
+export const DATE = `(?:(?:${MONTH}\\s+|\\d{1,2}/)?(?:19|20)\\d{2}|Present|Current|Now|Today)`;
 // Something, then spaces, then a date range at the very end of the line.
-const RANGE_AT_END = new RegExp(`\\S\\s+${DATE}\\s*(?:-|–|—|to)\\s*${DATE}\\s*$`, "i");
+export const RANGE_AT_END = new RegExp(`\\S\\s+${DATE}\\s*(?:-|–|—|to)\\s*${DATE}\\s*$`, "i");
 
 /**
  * Lines that end in a date range with no Tab before it. Dates only move to the right of a heading

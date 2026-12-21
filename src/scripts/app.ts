@@ -4,6 +4,7 @@ import { applicationFlags, HEADLINE_MAX, headlineChecks, resumeChecks, type Chec
 import { lineDiff, wordDiff } from "../lib/diff";
 import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } from "../lib/markdown";
 import { SAMPLES } from "../lib/sample";
+import { tidyPasted } from "../lib/tidy";
 import { openServerStore } from "../lib/serverStore";
 import { isStalePageError, STALE_PAGE_MESSAGE } from "../lib/stale";
 import { headlineSaveBlocker, normalizeHeadline, resumeSaveBlocker, type SaveBlocker } from "../lib/saveRules";
@@ -73,6 +74,7 @@ const S = {
   section: (SECTIONS.includes(hashSection) ? hashSection : (pref.get("section") as Section)) || "resume",
   tab: ((pref.get("tab") as ResumeTab) || "preview") as ResumeTab,
   view: null as string | null,
+  tidyUndo: null as string | null,
   cmpA: null as string | null,
   cmpB: null as string | null,
   filter: pref.get("filter") || "Active",
@@ -418,6 +420,8 @@ function resumeHtml() {
         <label for="ed" class="field-label">Resume text</label>
         ${formatHelpHtml(S.helpOpen ?? !cur)}
         <p class="hint" id="edHint">In the editor, the Tab key types a tab. To leave the editor, press Esc and then Tab, or press Shift+Tab.</p>
+        <div class="bar"><button class="btn small" data-act="tidy" aria-describedby="tidyHint">Tidy pasted text</button>${S.tidyUndo != null ? '<button class="btn small" data-act="untidy">Undo tidy</button>' : ""}</div>
+        <p class="hint" id="tidyHint">Changes bullets such as • into *, joins bullet lines a PDF split, and puts a Tab before dates.</p>
         <textarea id="ed" spellcheck="true" aria-describedby="edHint">${esc(text)}</textarea>
         <div class="namebar">
           <label>Version name<input class="f" id="vLabel" value="${esc(nextName)}" aria-describedby="vLabel-err"></label>
@@ -1047,6 +1051,29 @@ function handleAction(el: HTMLElement) {
       S.tab = "edit";
       return render("#ed");
     }
+    case "tidy": {
+      const cur = current();
+      const before = pref.get(DRAFT) ?? (cur ? cur.content : "");
+      const r = tidyPasted(before);
+      if (r.text === before) return announce("Nothing to tidy.");
+      S.tidyUndo = before;
+      pref.set(DRAFT, r.text);
+      render('[data-act="tidy"]');
+      const parts: string[] = [];
+      if (r.bullets) parts.push(`${r.bullets} ${r.bullets === 1 ? "bullet" : "bullets"} changed to *`);
+      if (r.joined) parts.push(`${r.joined} ${r.joined === 1 ? "line" : "lines"} joined`);
+      if (r.tabs) parts.push(`${r.tabs} ${r.tabs === 1 ? "Tab" : "Tabs"} added before dates`);
+      announce(`Tidied: ${parts.join(", ")}. Undo tidy puts it back.`);
+      return;
+    }
+    case "untidy":
+      if (S.tidyUndo != null) {
+        pref.set(DRAFT, S.tidyUndo);
+        S.tidyUndo = null;
+        render('[data-act="tidy"]');
+        announce("Tidy undone.");
+      }
+      return;
     case "discard":
       pref.del(DRAFT);
       return render("#ed");
@@ -1366,6 +1393,10 @@ document.addEventListener("input", (e) => {
     return;
   }
   if (t.id === "ed") {
+    if (S.tidyUndo != null) {
+      S.tidyUndo = null;
+      $('[data-act="untidy"]')?.remove();
+    }
     pref.set(DRAFT, t.value);
     updateResumeSave(t.value);
     window.clearTimeout(sideTimer);

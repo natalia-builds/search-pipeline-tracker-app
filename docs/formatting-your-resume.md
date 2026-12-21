@@ -38,4 +38,4 @@ State University	B.A. Economics
 
 **The quickest way in, if your resume is in Google Docs:** choose **File → Download → Markdown (.md)**, open the downloaded file in a text editor, and paste everything into the tracker. Headings come across if your resume uses Google Docs heading styles. The tracker removes the extra backslashes that Google Docs adds. If your dates don't line up on the right, put a Tab between each job title and its dates.
 
-**If your resume is in Word or a PDF,** paste it in, then add the marks above. It usually takes a few minutes, and you only do it once.
+**If your resume is in Word or a PDF,** paste it in, then add the marks above. It usually takes a few minutes, and you only do it once. Then choose **Tidy pasted text** under the editor's hint: it turns bullets such as • into *, joins bullet lines the PDF split, and puts a Tab before dates. **Undo tidy** puts the text back.
