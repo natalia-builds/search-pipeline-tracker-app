@@ -101,8 +101,18 @@ describe("resume checks", () => {
     expect(text.startsWith(`"${"Very long job title ".repeat(6).slice(0, 60)}…"`)).toBe(true);
   });
   it("flags dashes, missing phrases and tone words", () => {
-    const res = resumeChecks("I am passionate — truly", settings({ mustInclude: ["Acme"] }));
+    const res = resumeChecks("I am passionate — truly", settings({ mustInclude: ["Acme"], flagDashes: true, toneWords: ["passionate"] }));
     expect(res.map((r) => r.level)).toEqual(["ok", "fail", "fail", "warn"]);
+  });
+  it("starts with no dash check and no words to avoid", () => {
+    expect(defaultSettings().toneWords).toEqual([]);
+    expect(defaultSettings().flagDashes).toBe(false);
+    expect(resumeChecks("I am passionate — truly", defaultSettings())).toEqual([{ level: "ok", text: "Dates have a Tab before them." }]);
+  });
+  it("keeps saved dash and words-to-avoid choices", () => {
+    const s = normalize({ settings: { toneWords: ["synergy"], flagDashes: true } }).settings;
+    expect(s.toneWords).toEqual(["synergy"]);
+    expect(s.flagDashes).toBe(true);
   });
   it("checks experience years against settings, matching the longest area first", () => {
     const s = settings({ experienceClaims: [{ area: "product", years: 12 }, { area: "product leadership", years: 8 }] });
