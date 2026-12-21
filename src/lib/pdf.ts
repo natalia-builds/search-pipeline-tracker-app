@@ -1,7 +1,7 @@
 // Builds a text-based PDF of the resume, so applicant tracking systems can read it.
 // jsPDF is loaded only when someone downloads a PDF, so the page itself stays small.
 import type { jsPDF as JsPDF } from "jspdf";
-import { unesc } from "./markdown";
+import { BOLD_ITALIC, ITALIC, stripMarks, unesc } from "./markdown";
 
 export interface Fonts {
   regular: string;
@@ -39,20 +39,27 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
   let y = M;
   const clean = (t: string) => unesc(t).replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1").replace(/[—–]/g, "-");
 
-  type Run = { t: string; b: boolean; url: string | null };
+  type Run = { t: string; b: boolean; i: boolean; url: string | null };
   // Splits a line into pieces that share the same bold state and link.
   const runs = (line: string): Run[] => {
     const src = unesc(line).replace(/[—–]/g, "-");
     const out: Run[] = [];
     const re = /\[([^\]]+)\]\(([^)\s]+)\)/g;
     let bold = false;
+    let italic = false;
     let last = 0;
     let m: RegExpExecArray | null;
     const push = (txt: string, url: string | null) =>
-      txt.split("**").forEach((t, i) => {
-        if (i) bold = !bold;
-        if (t) out.push({ t, b: bold, url });
-      });
+      txt
+        .replace(BOLD_ITALIC, "\uE000\uE001$1\uE001\uE000")
+        .replace(/\*\*/g, "\uE000")
+        .replace(ITALIC, "$1\uE001$3\uE001")
+        .split(/([\uE000\uE001])/)
+        .forEach((t) => {
+          if (t === "\uE000") bold = !bold;
+          else if (t === "\uE001") italic = !italic;
+          else if (t) out.push({ t, b: bold, i: italic, url });
+        });
     while ((m = re.exec(src))) {
       push(src.slice(last, m.index), null);
       push(m[1], m[2]);
@@ -72,7 +79,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
     const lh = lineHeight * L;
     doc.setFontSize(size);
     doc.setTextColor(...color);
-    type Tok = { w: string; b: boolean; url: string | null; sp: boolean };
+    type Tok = { w: string; b: boolean; i: boolean; url: string | null; sp: boolean };
     const toks: Tok[] = [];
     let pendSpace = false;
     rs.forEach((r) =>
@@ -82,23 +89,24 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
           pendSpace = true;
           return;
         }
-        toks.push({ w, b: r.b, url: r.url, sp: pendSpace && toks.length > 0 });
+        toks.push({ w, b: r.b, i: r.i, url: r.url, sp: pendSpace && toks.length > 0 });
         pendSpace = false;
       }),
     );
-    const width = (t: string, b: boolean) => {
-      doc.setFont(FACE, b ? "bold" : "normal");
+    const style = (b: boolean, i: boolean) => (b && i ? "bolditalic" : b ? "bold" : i ? "italic" : "normal");
+    const width = (t: string, b: boolean, i: boolean) => {
+      doc.setFont(FACE, style(b, i));
       return doc.getTextWidth(t);
     };
     const lines: Tok[][] = [[]];
     let lw = 0;
     toks.forEach((tok) => {
       let t = tok;
-      const add = width((t.sp ? " " : "") + t.w, t.b);
+      const add = width((t.sp ? " " : "") + t.w, t.b, t.i);
       if (lw + add > R - x && lines[lines.length - 1].length) {
         lines.push([]);
         t = { ...t, sp: false };
-        lw = width(t.w, t.b);
+        lw = width(t.w, t.b, t.i);
       } else lw += add;
       lines[lines.length - 1].push(t);
     });
@@ -108,10 +116,11 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
       let cx = x;
       let seg = "";
       let segB: boolean | null = null;
+      let segI = false;
       let segU: string | null = null;
       const flush = () => {
         if (!seg) return;
-        doc.setFont(FACE, segB ? "bold" : "normal");
+        doc.setFont(FACE, style(!!segB, segI));
         const tw = doc.getTextWidth(seg.trimEnd());
         if (segU) {
           doc.setTextColor(...LINK);
@@ -127,7 +136,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
       };
       ln.forEach((t) => {
         let sp = t.sp;
-        if (segB !== null && (t.b !== segB || t.url !== segU)) {
+        if (segB !== null && (t.b !== segB || t.i !== segI || t.url !== segU)) {
           if (sp) {
             seg += " ";
             sp = false;
@@ -135,6 +144,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
           flush();
         }
         segB = t.b;
+        segI = t.i;
         segU = t.url;
         seg += (sp ? " " : "") + t.w;
       });
@@ -163,7 +173,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
       doc.setFontSize(20 * s);
       doc.setTextColor(...INK);
       y += 6;
-      doc.text(clean(line.replace(/^#+\s+/, "")).replace(/\*\*/g, ""), M, y);
+      doc.text(stripMarks(clean(line.replace(/^#+\s+/, ""))), M, y);
       y += 16;
       first = false;
       continue;
@@ -171,8 +181,8 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
     first = false;
     if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
       const [headLeft, ...headRight] = m[2].split("\t");
-      const txt = clean(m[1].length <= 2 ? m[2] : headLeft).replace(/\*\*/g, "").trim();
-      const headDates = m[1].length <= 2 ? "" : clean(headRight.join(" ")).replace(/\*\*/g, "").trim();
+      const txt = stripMarks(clean(m[1].length <= 2 ? m[2] : headLeft)).trim();
+      const headDates = m[1].length <= 2 ? "" : stripMarks(clean(headRight.join(" "))).trim();
       if (m[1].length <= 2) {
         y += (tight ? 5 : 8) * s;
         need(24);
@@ -194,13 +204,13 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
           doc.setTextColor(...MUT);
           doc.text(headDates, R, y, { align: "right" });
         }
-        rich([{ t: txt, b: true, url: null }], M, 12 * s, 14.5 * s);
+        rich([{ t: txt, b: true, i: false, url: null }], M, 12 * s, 14.5 * s);
       }
       continue;
     }
     if (line.includes("\t")) {
       const [left, ...right] = line.split("\t");
-      const r = clean(right.join(" ")).replace(/\*\*/g, "").trim();
+      const r = stripMarks(clean(right.join(" "))).trim();
       y += 3;
       need(13);
       doc.setFont(FACE, "normal");

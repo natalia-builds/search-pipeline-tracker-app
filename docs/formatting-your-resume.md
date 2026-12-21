@@ -10,6 +10,7 @@ The resume editor uses a few simple marks to know what's a heading, a bullet, or
 | Two roles at one company | One `###` line for the company, with a Tab and your years there if you like. Then each job title, a Tab and its dates, with its bullets under it. |
 | A bullet point | `* ` then the text |
 | **Bold** text, such as a key number | `**` on both sides: `**31%**` |
+| *Italic* text, such as a publication title | `*` or `_` on both sides: `*Nature*`; three asterisks for bold italic: `***both***` |
 | Dates lined up on the right | Press **Tab** between the job title and the dates. The title is shown in bold. |
 | Your contact details, in smaller gray text | Put them on the line right after your name |
 

@@ -13,6 +13,33 @@ const memoryStore = (): KeyValueStore & { data: Map<string, string> } => {
 };
 
 describe("markdown", () => {
+  const body = (line: string) => renderMarkdown("# Pat\n" + line);
+  it("shows italics for *text* and _text_", () => {
+    expect(body("*Nature*, 2021")).toContain("<em>Nature</em>, 2021");
+    expect(body("_Journal of Applied Things_, vol. 3")).toContain("<em>Journal of Applied Things</em>, vol. 3");
+    expect(body("Smith, J. (2021). *Title of the work*. Publisher.")).toContain("Smith, J. (2021). <em>Title of the work</em>. Publisher.");
+    expect(body("* *Nature* paper")).toContain("<li><em>Nature</em> paper</li>");
+  });
+  it("shows bold italic and italics inside bold", () => {
+    expect(body("***Bold italic title***")).toContain("<strong><em>Bold italic title</em></strong>");
+    expect(body("**bold with _italic_ inside**")).toContain("<strong>bold with <em>italic</em> inside</strong>");
+  });
+  it("leaves marks inside words, lone and unmatched marks alone", () => {
+    for (const line of ["Revenue grew 40%*", "5 * 3 = 15", "2*3*4", "first_last@example.com", "snake_case_name and __init__", "price *in USD", "C++ and a*b"]) {
+      expect(body(line)).not.toContain("<em>");
+    }
+  });
+  it("removes italic marks in the company line and dates", () => {
+    const html = body("Lead\t*2019* - 2024");
+    expect(html).toContain("2019 - 2024");
+    expect(html).not.toContain("<em>");
+    expect(body("### *Acme* Corp")).toContain('<h4 class="co">Acme Corp</h4>');
+  });
+  it("removes all marks from the plain-text copy", () => {
+    const md = "* *Nature* and ***Bold*** and _x_";
+    expect(plain(md)).toBe("- Nature and Bold and x");
+    expect(wordCount(md)).toBe(6);
+  });
   it("escapes HTML so pasted text can't run code", () => {
     expect(renderMarkdown("# Name\n<script>alert(1)</script>")).not.toContain("<script>");
     expect(esc(`<a href="x">`)).toBe("&lt;a href=&quot;x&quot;&gt;");
