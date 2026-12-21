@@ -317,10 +317,12 @@ const FORMAT_EXAMPLE = `# Jordan Rivera
 jordan.rivera@example.com | 555.010.0199 | Springfield
 
 ## Experience
-### Brightline Payments
+### Brightline Payments\t2019 - Present
 Senior Product Manager\t2021 - Present
 * Led an invoicing redesign that cut time to first payment by **31%**
 * Managed 4 direct reports across product and design
+Product Manager\t2019 - 2021
+* Launched instant payouts, now **18%** of payment volume
 
 ## Education
 State University\tB.A. Economics`;
@@ -330,6 +332,7 @@ function formatHelpHtml(open: boolean) {
     ["Your name, on the first line", "<code># Jordan Rivera</code>"],
     ["A section heading", "<code>## Experience</code>"],
     ["A company or school", "<code>### Brightline Payments</code>"],
+    ["Two roles at one company", "One <code>###</code> line for the company, with a Tab and your years there if you like. Then each job title, a Tab and its dates, with its bullets under it."],
     ["A bullet point", "<code>* Led the redesign</code>"],
     ["Bold text, such as a key number", "<code>**31%**</code>"],
     ["Dates lined up on the right", "The job title, then the Tab key, then the dates. The title is shown in bold."],
