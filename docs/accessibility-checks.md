@@ -6,14 +6,14 @@ Use the production build (the `preview:a11y` script serves one), not only the de
 
 ## 1. Automated scan
 
-`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, with sample data, at desktop and 375px widths, in light and dark mode. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
+`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, and on Resume's Edit tab with its draft preview, with sample data, at desktop and 375px widths, in light and dark mode. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
 
 ```bash
 npm run build
 npm run test:a11y
 ```
 
-For pages and states the automated check doesn't open, such as Resume's other tabs, the empty app and open forms, scan by hand. Start the local preview with axe included:
+For pages and states the automated check doesn't open, such as Resume's History and Compare tabs, the empty app and open forms, scan by hand. Start the local preview with axe included:
 
 ```bash
 npm run preview:a11y   # builds the app and serves it, with axe at /axe.min.js
@@ -44,6 +44,7 @@ The scan uses axe-core 4.14.1, pinned in `package.json`, and the automated check
 ### Known "needs review" items
 
 - Resume, the "Page limit" select (`#pageLimit`), light and dark: axe can't work out the background because the select's arrow is a background image. Checked on 2026-12-13 ([Issue #90](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/90)): text 13.49:1 in light mode and 13.44:1 in dark mode. Check again if the select's colors or arrow change.
+- Resume, the Edit tab, the "Tailored for" select (`#vApp`), light and dark: the same background-image reason as `#pageLimit`. Checked on 2026-12-24 ([Issue #98](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/98)): text 5.81:1 in light mode and 6.71:1 in dark mode. Check again if the select's colors or arrow change.
 
 ## 2. Checks by hand
 
