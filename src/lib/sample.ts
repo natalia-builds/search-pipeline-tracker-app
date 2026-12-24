@@ -75,8 +75,17 @@ const v2 = v1
     "raising availability of the payments API from 99.9% to **99.99%**\n* Partnered with security to roll out mutual TLS across all services with no customer-visible downtime",
   );
 
+// The local calendar date `offset` days from `now`, as YYYY-MM-DD. It matches
+// today() in src/scripts/app.ts, which uses the local date, so a step dated
+// localDay(now, -1) is overdue at any time of day and in any time zone.
+function localDay(now: Date, offset: number): string {
+  const d = new Date(now.getTime());
+  d.setDate(d.getDate() + offset);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 export function engineerLibrary(now = new Date()): Library {
-  const day = (offset: number) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
+  const day = (offset: number) => localDay(now, offset);
   const lib = emptyLibrary();
   lib.settings = {
     ...lib.settings,
@@ -157,7 +166,7 @@ const productV2 = productV1
   );
 
 export function productLibrary(now = new Date()): Library {
-  const day = (offset: number) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
+  const day = (offset: number) => localDay(now, offset);
   const lib = emptyLibrary();
   lib.settings = {
     ...lib.settings,

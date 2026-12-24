@@ -210,6 +210,27 @@ describe("sample list", () => {
   });
 });
 
+describe.each(SAMPLES)("sample dates follow the local calendar: $label", (sample) => {
+  // The app's today() is the local date. Late in the evening west of UTC the
+  // UTC date is already tomorrow, so the samples must date by the local calendar too.
+  it("still shows a next step as overdue at 10pm in Los Angeles", () => {
+    const savedTZ = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      const now = new Date("2026-03-02T06:00:00Z"); // 10pm on 1 March in Los Angeles
+      expect(now.getTimezoneOffset()).toBeGreaterThan(0);
+      const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      expect(localToday).toBe("2026-03-01");
+      const lib = sample.build(now);
+      const flags = lib.applications.flatMap((a) => applicationFlags(a, lib.settings, localToday));
+      expect(flags).toContain("Next step overdue");
+    } finally {
+      if (savedTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = savedTZ;
+    }
+  });
+});
+
 describe("engineer sample with two roles at one company", () => {
   it("shows the company dates and both Meridian Cloud roles", () => {
     const lib = SAMPLES[0].build(new Date("2026-03-01T12:00:00Z"));
