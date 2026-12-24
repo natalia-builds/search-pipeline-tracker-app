@@ -123,11 +123,61 @@ for (const [setup, viewport, colorScheme] of setups) {
 
       // Scrolled to the end of the page, the preview must not cover the checks below it.
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-      const [preview, checks] = [await page.locator(".draft-preview").boundingBox(), await page.locator("#liveSide").boundingBox()];
+      const [preview, checks] = [await page.locator("#draftPreview").boundingBox(), await page.locator("#liveSide").boundingBox()];
       expect(preview.y + preview.height).toBeLessThanOrEqual(checks.y);
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       await expectNoAxeViolations(page, `Resume Edit tab, ${setup}`);
+    });
+
+    test("Resume Edit tab: formatting help takes the preview's place and has no axe violations", async ({ page }) => {
+      await page.goto(`${url}/#resume`);
+      await page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
+      const editor = page.locator("#ed");
+      const help = page.locator("#formatHelp");
+      const preview = page.locator("#draftPreview");
+      const toggle = page.locator('[data-act="formathelp"]');
+      const back = page.getByRole("button", { name: "Back to the editor" });
+      // The editor has text, so the preview is shown first.
+      await expect(preview).toBeVisible();
+      await expect(help).toBeHidden();
+
+      await page.locator("#vNote").fill("Kept beside the help");
+      await page.getByRole("button", { name: "Show formatting help" }).click();
+      await expect(help).toBeVisible();
+      await expect(preview).toBeHidden();
+      await expect(page.locator("#vNote")).toHaveValue("Kept beside the help");
+
+      if (viewport === phone) {
+        await expect(help).toBeFocused();
+        const top = (await help.boundingBox()).y;
+        expect(top).toBeGreaterThanOrEqual(0);
+        expect(top).toBeLessThan(viewport.height);
+        await back.first().click();
+        await expect(editor).toBeFocused();
+      } else {
+        await expect(page.locator('[data-act="toeditor"]')).toHaveCount(2);
+        await expect(back).toHaveCount(0);
+        await expect(toggle).toBeFocused();
+      }
+
+      // Scrolled to the end of the page, the help must not cover the checks below it.
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      const [panel, checks] = [await help.boundingBox(), await page.locator("#liveSide").boundingBox()];
+      expect(panel.y + panel.height).toBeLessThanOrEqual(checks.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume Edit tab with formatting help, ${setup}`);
+
+      await page.getByRole("button", { name: "Hide formatting help" }).click();
+      await expect(preview).toBeVisible();
+      await expect(help).toBeHidden();
+
+      // Emptying and refilling the editor doesn't switch the panel.
+      await page.getByRole("button", { name: "Show formatting help" }).click();
+      await editor.fill("");
+      await editor.pressSequentially("# Jordan Rivera");
+      await expect(help).toBeVisible();
+      await expect(preview).toBeHidden();
     });
   });
 }

@@ -151,18 +151,19 @@ textarea#ed { width: 100%; min-height: 60vh; resize: vertical; padding: 14px; bo
 .savebar.three { grid-template-columns: minmax(0, 1fr) auto; }
 .savebar label, .namebar label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 @media (max-width: 700px) { .savebar, .savebar.three { grid-template-columns: minmax(0, 1fr); } .namebar label { max-width: none; } }
-/* Draft preview beside the resume editor. Below 981px everything stacks, as .cols already does. */
-.draft-preview { min-width: 0; display: grid; gap: 8px; }
+/* The draft preview or the formatting help, beside the resume editor. Below 981px everything stacks, as .cols already does. */
+.side-panel { min-width: 0; display: grid; gap: 8px; }
 /* The column is as tall as the editor, and it is what stops the sticky preview: without it the whole
    grid would, and the preview would slide over the checks below. */
-.draft-col { min-width: 0; align-self: stretch; }
-.draft-col[hidden] { display: none; }
+.panel-col { min-width: 0; align-self: stretch; }
+.panel-col[hidden], .side-panel[hidden] { display: none; }
 @media (min-width: 981px) {
   .cols.previewing { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cols.previewing #liveSide { grid-column: 1 / -1; }
   .cols.previewing .side { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
   .cols.previewing .savebar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .draft-preview { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .only-stacked { display: none; }
+  .side-panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
 .f { padding: 8px 10px; border: 1px solid var(--field-line); border-radius: 6px; background: var(--panel); min-width: 0; width: 100%; }
 .f[aria-invalid="true"] { border-color: var(--fail); border-width: 2px; }
@@ -277,9 +278,7 @@ textarea#hlEd { width: 100%; min-height: 96px; resize: vertical; padding: 12px; 
 @media (forced-colors: active) { .inline-select select.f { padding-right: 8px; } }
 
 /* Formatting help in the resume editor */
-.format-help { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.format-help summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--accent); }
-.format-body { padding: 0 14px 14px; display: grid; gap: 10px; }
+.format-body { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; justify-items: start; }
 .format-body p { margin: 0; max-width: 70ch; }
 .marks { border-collapse: collapse; width: 100%; font-size: 14px; }
 .marks th, .marks td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

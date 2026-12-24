@@ -85,7 +85,8 @@ const S = {
   shareFor: null as string | null,
   cFilter: "",
   hlEditing: false,
-  /** Whether the formatting help is open. Until someone opens or closes it, it's open only before the first version. */
+  /** Whether the Edit tab shows the formatting help, in the draft preview's place. Null until the tab is
+      drawn, which then opens it only if the editor is empty. Leaving the tab sets it back to null. */
   helpOpen: null as boolean | null,
   /** Whether the Edit tab shows the draft preview. It is shown until the person hides it. */
   draftPreview: pref.get("draftPreview") !== "hidden",
@@ -264,6 +265,21 @@ function sideHtml(md: string) {
   </div>`;
 }
 
+// One panel sits beside the editor: the formatting help if it is open, otherwise the draft preview unless hidden.
+const previewOn = () => S.draftPreview && !S.helpOpen;
+const panelButton = (act: string, on: boolean, name: string) => `<button class="btn small" data-act="${act}">${on ? "Hide" : "Show"} ${name}</button>`;
+/** Shows the right panel in place: render() would clear the version name, the note, the cursor and undo. */
+function updatePanel() {
+  const col = $("#panelCol")!;
+  col.hidden = !S.helpOpen && !S.draftPreview;
+  col.closest(".cols")!.classList.toggle("previewing", !col.hidden);
+  $("#formatHelp")!.hidden = !S.helpOpen;
+  $("#draftPreview")!.hidden = !previewOn();
+  if (previewOn()) $("#draftSheet")!.innerHTML = draftSheetHtml($<HTMLTextAreaElement>("#ed")!.value);
+  $('[data-act="formathelp"]')!.textContent = `${S.helpOpen ? "Hide" : "Show"} formatting help`;
+  $('[data-act="draftpreview"]')!.textContent = `${previewOn() ? "Hide" : "Show"} draft preview`;
+}
+
 function draftSheetHtml(md: string) {
   return md.trim() ? renderMarkdown(md) : '<p class="hint">Your resume will appear here as you type.</p>';
 }
@@ -335,7 +351,7 @@ Product Manager\t2019 - 2021
 ## Education
 State University\tB.A. Economics`;
 
-function formatHelpHtml(open: boolean) {
+function formatHelpHtml() {
   const rows: [string, string][] = [
     ["Your name, on the first line", "<code># Jordan Rivera</code>"],
     ["A section heading", "<code>## Experience</code>"],
@@ -347,9 +363,11 @@ function formatHelpHtml(open: boolean) {
     ["Dates lined up on the right", "The job title, then the Tab key, then the dates. The title is shown in bold."],
     ["Contact details in smaller text", "Put them on the line right after your name"],
   ];
-  return `<details class="format-help" id="formatHelp"${open ? " open" : ""}>
-    <summary>How to format your resume</summary>
+  const back = '<button class="btn small only-stacked" data-act="toeditor">Back to the editor</button>';
+  return `<section class="side-panel" id="formatHelp" aria-label="Formatting help" tabindex="0"${S.helpOpen ? "" : " hidden"}>
+    <h3 class="card-h">How to format your resume</h3>
     <div class="format-body">
+      ${back}
       <p>A few simple marks tell the preview and the PDF what each line is. Your resume stays plain text, so applicant tracking systems can read the PDF.</p>
       <table class="marks"><caption class="sr-only">Formatting marks</caption>
         <thead><tr><th scope="col">To get</th><th scope="col">Type</th></tr></thead>
@@ -358,9 +376,9 @@ function formatHelpHtml(open: boolean) {
       <p><strong>From Word or a PDF:</strong> paste it in, then add the marks above. You only do this once; later versions start from the last one.</p>
       <p class="example-h"><strong>Example</strong> (the space before each date is a Tab):</p>
       <pre class="example">${esc(FORMAT_EXAMPLE)}</pre>
-      <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button></div>
+      <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button>${back}</div>
     </div>
-  </details>`;
+  </section>`;
 }
 
 // One button per sample, under a visible label. The button text is the sample's label, so the
@@ -421,12 +439,13 @@ function resumeHtml() {
     const nextName = nextVersionName(vs.map((v) => v.label));
     const saveReason = resumeSaveReason(resumeSaveBlocker(text, cur ? cur.content : null), cur);
     const openApps = lib.applications.filter((a) => isActive(a.status));
-    body = `<div class="cols${S.draftPreview ? " previewing" : ""}"><div class="editor">
+    S.helpOpen ??= !text.trim();
+    const panel = S.helpOpen || S.draftPreview;
+    body = `<div class="cols${panel ? " previewing" : ""}"><div class="editor">
         ${draft != null && cur && draft !== cur.content ? `<div class="banner"><span>Unsaved draft based on ${esc(cur.label)}. Drafts stay in this browser until you save a version.</span><button class="btn small" data-act="discard">Discard draft</button></div>` : ""}
         <label for="ed" class="field-label">Resume text</label>
-        ${formatHelpHtml(S.helpOpen ?? !cur)}
         <p class="hint" id="edHint">In the editor, the Tab key types a tab. To leave the editor, press Esc and then Tab, or press Shift+Tab.</p>
-        <div class="bar"><button class="btn small" data-act="tidy" aria-describedby="tidyHint">Tidy pasted text</button>${S.tidyUndo != null ? '<button class="btn small" data-act="untidy">Undo tidy</button>' : ""}<span class="spacer"></span><button class="btn small" data-act="draftpreview">${S.draftPreview ? "Hide" : "Show"} draft preview</button></div>
+        <div class="bar"><button class="btn small" data-act="tidy" aria-describedby="tidyHint">Tidy pasted text</button>${S.tidyUndo != null ? '<button class="btn small" data-act="untidy">Undo tidy</button>' : ""}<span class="spacer"></span>${panelButton("formathelp", S.helpOpen, "formatting help")}${panelButton("draftpreview", previewOn(), "draft preview")}</div>
         <p class="hint" id="tidyHint">Changes bullets such as • into *, joins bullet lines a PDF split, and puts a Tab before dates.</p>
         <textarea id="ed" spellcheck="true" aria-describedby="edHint">${esc(text)}</textarea>
         <div class="namebar">
@@ -440,8 +459,9 @@ function resumeHtml() {
         </div>
         <p class="hint save-hint" id="vSaveHint">${esc(saveReason)}</p>
       </div>
-      <div class="draft-col" id="draftPreview"${S.draftPreview ? "" : " hidden"}>
-        <section class="draft-preview" aria-label="Draft preview" tabindex="0">
+      <div class="panel-col" id="panelCol"${panel ? "" : " hidden"}>
+        ${formatHelpHtml()}
+        <section class="side-panel" id="draftPreview" aria-label="Draft preview" tabindex="0"${previewOn() ? "" : " hidden"}>
           <h3 class="card-h">Draft preview</h3>
           <div class="sheet" id="draftSheet">${draftSheetHtml(text)}</div>
         </section>
@@ -798,6 +818,7 @@ function focusKey(el: Element | null): string | null {
 
 function render(focusTarget?: string) {
   const key = focusTarget || focusKey(document.activeElement);
+  if (S.section !== "resume" || S.tab !== "edit") S.helpOpen = null;
   renderNav();
   $("#banners")!.innerHTML = bannersHtml();
   const html = { resume: resumeHtml, apps: appsHtml, contacts: contactsHtml, headline: headlineHtml, settings: settingsHtml }[S.section]();
@@ -1088,16 +1109,24 @@ function handleAction(el: HTMLElement) {
       }
       return;
     case "draftpreview": {
-      // Changes the page in place: render() would clear the version name, the note, the cursor and undo.
-      S.draftPreview = !S.draftPreview;
-      pref.set("draftPreview", S.draftPreview ? "shown" : "hidden");
-      const panel = $("#draftPreview")!;
-      panel.closest(".cols")!.classList.toggle("previewing", S.draftPreview);
-      panel.hidden = !S.draftPreview;
-      if (S.draftPreview) $("#draftSheet")!.innerHTML = draftSheetHtml($<HTMLTextAreaElement>("#ed")!.value);
-      el.textContent = `${S.draftPreview ? "Hide" : "Show"} draft preview`;
-      return;
+      const show = !previewOn();
+      S.draftPreview = show;
+      S.helpOpen = false;
+      pref.set("draftPreview", show ? "shown" : "hidden");
+      return updatePanel();
     }
+    case "formathelp":
+      S.helpOpen = !S.helpOpen;
+      updatePanel();
+      // On a narrow window the help is below the editor, out of sight, so go to its first line.
+      if (S.helpOpen && matchMedia("(max-width: 980px)").matches) {
+        $("#formatHelp")!.focus({ preventScroll: true });
+        $("#formatHelp")!.scrollIntoView();
+      }
+      return;
+    case "toeditor":
+      $("#ed")!.focus();
+      return;
     case "discard":
       pref.del(DRAFT);
       return render("#ed");
@@ -1365,15 +1394,6 @@ document.addEventListener("change", (e) => {
 });
 
 let sideTimer: number | undefined;
-// "toggle" doesn't bubble, so listen while the event travels down instead.
-document.addEventListener(
-  "toggle",
-  (e) => {
-    if ((e.target as HTMLElement).id === "formatHelp") S.helpOpen = (e.target as HTMLDetailsElement).open;
-  },
-  true,
-);
-
 // In the resume editor, Tab types a tab (used to line up dates). Esc then Tab, or Shift+Tab,
 // moves focus as usual, so keyboard users are never stuck in the editor.
 let escBeforeTab = false;
@@ -1428,7 +1448,7 @@ document.addEventListener("input", (e) => {
       const side = $("#liveSide");
       if (side) side.innerHTML = sideHtml(t.value);
       const sheet = $("#draftSheet");
-      if (sheet && S.draftPreview) sheet.innerHTML = draftSheetHtml(t.value);
+      if (sheet && previewOn()) sheet.innerHTML = draftSheetHtml(t.value);
     }, 250);
   }
 });
