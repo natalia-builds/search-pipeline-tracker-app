@@ -59,6 +59,24 @@ test.afterAll(async () => {
   if (dataDir) rmSync(dataDir, { recursive: true, force: true });
 });
 
+// Runs the axe scan on the page as it is now and fails on any violation.
+async function expectNoAxeViolations(page, label) {
+  await page.addScriptTag({ path: axePath });
+  const { violations, incomplete } = await page.evaluate(
+    (values) => window.axe.run(document, { runOnly: { type: "tag", values } }),
+    tags,
+  );
+
+  // "Needs review" items need a person to judge, so they are listed but never fail the check.
+  const review = incomplete.map((r) => r.id).join(", ") || "none";
+  console.log(`Needs review (${label}): ${review}`);
+
+  const found = violations.map((v) =>
+    [`${v.id}: ${v.help}`, ...v.nodes.map((n) => `  ${n.target.join(" ")}`)].join("\n"),
+  );
+  expect(violations.length, `axe violations:\n${found.join("\n")}`).toBe(0);
+}
+
 for (const [setup, viewport, colorScheme] of setups) {
   test.describe(setup, () => {
     test.use({ viewport, colorScheme });
@@ -67,21 +85,49 @@ for (const [setup, viewport, colorScheme] of setups) {
       test(`${heading} has no axe violations`, async ({ page }) => {
         await page.goto(`${url}/#${hash}`);
         await expect(page.locator("#work h2").first()).toHaveText(heading);
-        await page.addScriptTag({ path: axePath });
-        const { violations, incomplete } = await page.evaluate(
-          (values) => window.axe.run(document, { runOnly: { type: "tag", values } }),
-          tags,
-        );
-
-        // "Needs review" items need a person to judge, so they are listed but never fail the check.
-        const review = incomplete.map((r) => r.id).join(", ") || "none";
-        console.log(`Needs review (${heading}, ${setup}): ${review}`);
-
-        const found = violations.map((v) =>
-          [`${v.id}: ${v.help}`, ...v.nodes.map((n) => `  ${n.target.join(" ")}`)].join("\n"),
-        );
-        expect(violations.length, `axe violations:\n${found.join("\n")}`).toBe(0);
+        await expectNoAxeViolations(page, `${heading}, ${setup}`);
       });
     }
+
+    test("Resume Edit tab: draft preview follows typing and has no axe violations", async ({ page }) => {
+      const openEdit = () => page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
+      await page.goto(`${url}/#resume`);
+      await openEdit();
+      const editor = page.locator("#ed");
+      const sheet = page.locator("#draftSheet");
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toContainText("Jordan Rivera");
+
+      const middle = await editor.evaluate((el) => {
+        const at = Math.floor(el.value.length / 2);
+        el.focus();
+        el.setSelectionRange(at, at);
+        return at;
+      });
+      await page.keyboard.type("Zebra");
+      await expect(sheet).toContainText("Zebra");
+      await expect(editor).toBeFocused();
+      expect(await editor.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([middle + 5, middle + 5]);
+
+      await page.locator("#vNote").fill("Kept while hidden");
+      await page.getByRole("button", { name: "Hide draft preview" }).click();
+      await expect(page.locator("#draftPreview")).toBeHidden();
+      await expect(page.locator("#vNote")).toHaveValue("Kept while hidden");
+
+      await page.reload();
+      await openEdit();
+      await expect(page.locator("#draftPreview")).toBeHidden();
+      await page.getByRole("button", { name: "Show draft preview" }).click();
+      await expect(page.locator("#draftPreview")).toBeVisible();
+      await expect(sheet).toContainText("Zebra");
+
+      // Scrolled to the end of the page, the preview must not cover the checks below it.
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      const [preview, checks] = [await page.locator("#draftPreview").boundingBox(), await page.locator("#liveSide").boundingBox()];
+      if (viewport.width > 980) expect(preview.y + preview.height).toBeLessThanOrEqual(checks.y);
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume Edit tab, ${setup}`);
+    });
   });
 }

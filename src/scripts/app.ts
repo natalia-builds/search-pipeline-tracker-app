@@ -87,6 +87,8 @@ const S = {
   hlEditing: false,
   /** Whether the formatting help is open. Until someone opens or closes it, it's open only before the first version. */
   helpOpen: null as boolean | null,
+  /** Whether the Edit tab shows the draft preview. It is shown until the person hides it. */
+  draftPreview: pref.get("draftPreview") !== "hidden",
   hlCmpA: null as string | null,
   hlCmpB: null as string | null,
   delV: null as string | null,
@@ -262,6 +264,10 @@ function sideHtml(md: string) {
   </div>`;
 }
 
+function draftSheetHtml(md: string) {
+  return md.trim() ? renderMarkdown(md) : '<p class="hint">Your resume will appear here as you type.</p>';
+}
+
 function sentTo(vid: string) {
   const list = appsFor(vid);
   const cs = sharedWith(vid);
@@ -415,12 +421,12 @@ function resumeHtml() {
     const nextName = nextVersionName(vs.map((v) => v.label));
     const saveReason = resumeSaveReason(resumeSaveBlocker(text, cur ? cur.content : null), cur);
     const openApps = lib.applications.filter((a) => isActive(a.status));
-    body = `<div class="cols"><div class="editor">
+    body = `<div class="cols${S.draftPreview ? " previewing" : ""}"><div class="editor">
         ${draft != null && cur && draft !== cur.content ? `<div class="banner"><span>Unsaved draft based on ${esc(cur.label)}. Drafts stay in this browser until you save a version.</span><button class="btn small" data-act="discard">Discard draft</button></div>` : ""}
         <label for="ed" class="field-label">Resume text</label>
         ${formatHelpHtml(S.helpOpen ?? !cur)}
         <p class="hint" id="edHint">In the editor, the Tab key types a tab. To leave the editor, press Esc and then Tab, or press Shift+Tab.</p>
-        <div class="bar"><button class="btn small" data-act="tidy" aria-describedby="tidyHint">Tidy pasted text</button>${S.tidyUndo != null ? '<button class="btn small" data-act="untidy">Undo tidy</button>' : ""}</div>
+        <div class="bar"><button class="btn small" data-act="tidy" aria-describedby="tidyHint">Tidy pasted text</button>${S.tidyUndo != null ? '<button class="btn small" data-act="untidy">Undo tidy</button>' : ""}<span class="spacer"></span><button class="btn small" data-act="draftpreview">${S.draftPreview ? "Hide" : "Show"} draft preview</button></div>
         <p class="hint" id="tidyHint">Changes bullets such as • into *, joins bullet lines a PDF split, and puts a Tab before dates.</p>
         <textarea id="ed" spellcheck="true" aria-describedby="edHint">${esc(text)}</textarea>
         <div class="namebar">
@@ -433,7 +439,12 @@ function resumeHtml() {
           <button class="btn primary" data-act="savev" aria-describedby="vSaveHint"${saveReason ? ' aria-disabled="true"' : ""}>Save version</button>
         </div>
         <p class="hint save-hint" id="vSaveHint">${esc(saveReason)}</p>
-      </div><div id="liveSide">${sideHtml(text)}</div></div>`;
+      </div>
+      <div class="draft-col"><section class="draft-preview" id="draftPreview" aria-label="Draft preview" tabindex="0"${S.draftPreview ? "" : " hidden"}>
+        <h3 class="card-h">Draft preview</h3>
+        <div class="sheet" id="draftSheet">${draftSheetHtml(text)}</div>
+      </section></div>
+      <div id="liveSide">${sideHtml(text)}</div></div>`;
   } else if (S.tab === "history" && cur) {
     body = `<div class="hist">${vs
       .slice()
@@ -1074,6 +1085,17 @@ function handleAction(el: HTMLElement) {
         announce("Tidy undone.");
       }
       return;
+    case "draftpreview": {
+      // Changes the page in place: render() would clear the version name, the note, the cursor and undo.
+      S.draftPreview = !S.draftPreview;
+      pref.set("draftPreview", S.draftPreview ? "shown" : "hidden");
+      const panel = $("#draftPreview")!;
+      panel.closest(".cols")!.classList.toggle("previewing", S.draftPreview);
+      panel.hidden = !S.draftPreview;
+      if (S.draftPreview) $("#draftSheet")!.innerHTML = draftSheetHtml($<HTMLTextAreaElement>("#ed")!.value);
+      el.textContent = `${S.draftPreview ? "Hide" : "Show"} draft preview`;
+      return;
+    }
     case "discard":
       pref.del(DRAFT);
       return render("#ed");
@@ -1403,6 +1425,8 @@ document.addEventListener("input", (e) => {
     sideTimer = window.setTimeout(() => {
       const side = $("#liveSide");
       if (side) side.innerHTML = sideHtml(t.value);
+      const sheet = $("#draftSheet");
+      if (sheet && S.draftPreview) sheet.innerHTML = draftSheetHtml(t.value);
     }, 250);
   }
 });
