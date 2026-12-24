@@ -250,7 +250,7 @@ const customerV2 = customerV1
   );
 
 export function successLibrary(now = new Date()): Library {
-  const day = (offset: number) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
+  const day = (offset: number) => localDay(now, offset);
   const lib = emptyLibrary();
   lib.settings = {
     ...lib.settings,
