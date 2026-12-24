@@ -123,8 +123,8 @@ for (const [setup, viewport, colorScheme] of setups) {
 
       // Scrolled to the end of the page, the preview must not cover the checks below it.
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-      const [preview, checks] = [await page.locator("#draftPreview").boundingBox(), await page.locator("#liveSide").boundingBox()];
-      if (viewport.width > 980) expect(preview.y + preview.height).toBeLessThanOrEqual(checks.y);
+      const [preview, checks] = [await page.locator(".draft-preview").boundingBox(), await page.locator("#liveSide").boundingBox()];
+      expect(preview.y + preview.height).toBeLessThanOrEqual(checks.y);
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       await expectNoAxeViolations(page, `Resume Edit tab, ${setup}`);

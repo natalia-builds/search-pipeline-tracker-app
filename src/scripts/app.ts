@@ -440,10 +440,12 @@ function resumeHtml() {
         </div>
         <p class="hint save-hint" id="vSaveHint">${esc(saveReason)}</p>
       </div>
-      <div class="draft-col"><section class="draft-preview" id="draftPreview" aria-label="Draft preview" tabindex="0"${S.draftPreview ? "" : " hidden"}>
-        <h3 class="card-h">Draft preview</h3>
-        <div class="sheet" id="draftSheet">${draftSheetHtml(text)}</div>
-      </section></div>
+      <div class="draft-col" id="draftPreview"${S.draftPreview ? "" : " hidden"}>
+        <section class="draft-preview" aria-label="Draft preview" tabindex="0">
+          <h3 class="card-h">Draft preview</h3>
+          <div class="sheet" id="draftSheet">${draftSheetHtml(text)}</div>
+        </section>
+      </div>
       <div id="liveSide">${sideHtml(text)}</div></div>`;
   } else if (S.tab === "history" && cur) {
     body = `<div class="hist">${vs
