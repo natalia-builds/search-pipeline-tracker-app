@@ -205,6 +205,7 @@ describe("sample list", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids[0]).toBe("engineer");
     expect(ids).toContain("product");
+    expect(SAMPLES.map((s) => s.id)).toEqual(["engineer", "product", "success"]);
     const now = new Date("2026-03-01T12:00:00Z");
     expect(sampleLibrary(now)).toEqual(SAMPLES[0].build(now));
   });

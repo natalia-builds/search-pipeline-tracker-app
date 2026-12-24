@@ -3,17 +3,20 @@
 // without passing them.
 //
 // Each sample's settings are written to match its resume text, so each check passes on purpose,
-// and each text avoids em and en dashes and the default words to avoid:
+// and each text avoids em and en dashes and the words to avoid that the sample sets for itself
+// (the default list is empty):
 // - Engineer (Jordan Rivera): "10+ years in distributed systems" matches the experience claim,
 //   "5 direct reports" matches the team size, and "Meridian Cloud" is the required phrase.
 // - Product manager (Morgan Ellis): "9+ years in product" matches the experience claim,
 //   "4 direct reports" matches the team size, and "Brightline Payments" is the required phrase.
-// Both also have a second version with several kinds of change for Compare, a pay below the pay
+// - Customer success (Riley Novak): "8+ years in customer success" matches the experience claim,
+//   "3 direct reports" matches the team size, and "Fernbrook Software" is the required phrase.
+// All three also have a second version with several kinds of change for Compare, a pay below the pay
 // floor, a role that requires relocation and an overdue next step, to show those flags.
 import { emptyLibrary, type Library } from "./types";
 
 export interface Sample {
-  id: "engineer" | "product";
+  id: "engineer" | "product" | "success";
   label: string;
   role: string;
   build: (now?: Date) => Library;
@@ -199,9 +202,91 @@ export function productLibrary(now = new Date()): Library {
   return lib;
 }
 
+const customerV1 = `# Riley Novak
+riley.novak@example.com | 555.010.0167 | Lakeside
+
+## Summary
+Customer success manager with **8+ years in customer success**, focused on onboarding, renewals and long-term relationships with B2B software customers.
+
+## Skills
+**Tools:** Salesforce, Gainsight, Zendesk, HubSpot
+**Practices:** onboarding, renewals, account planning, executive business reviews
+**Data:** health scores, churn analysis, SQL basics, Looker
+**Collaboration:** product feedback loops, sales handoffs, support escalations
+
+## Experience
+### Fernbrook Software
+Senior Customer Success Manager\t2021 - Present
+* Owned a book of **42** enterprise accounts worth **$6.8M** in yearly recurring revenue
+* Raised net revenue retention for the book from 104% to **112%** through renewal planning and expansion plays
+* Cut average onboarding time from 9 weeks to **5 weeks** with a shared launch plan and weekly check-ins
+* Led the customer success pod with 3 direct reports; ran hiring, coaching and quarterly account reviews
+
+### Tallgrass Systems
+Customer Success Manager\t2018 - 2021
+* Managed **75** mid-market accounts with a **96%** gross renewal rate
+* Reduced logo churn from 11% to **6%** by building an early-warning health score with the data team
+* Raised customer satisfaction scores from 82 to **91** after redesigning the support escalation path
+
+### Copperline Labs
+Customer Support Specialist\t2016 - 2018
+* Answered **1,500** tickets a quarter with a median first response time of 2 hours
+* Wrote **40** help center articles that cut repeat tickets about billing by **25%**
+
+## Education
+State University\tB.A. Communications
+`;
+
+const customerV2 = customerV1
+  .replace(
+    "focused on onboarding, renewals and long-term relationships with B2B software customers.",
+    "focused on retention and expansion for B2B software customers, from onboarding to renewal.",
+  )
+  .replace("**Tools:** Salesforce, Gainsight, Zendesk, HubSpot", "**Tools:** Salesforce, Gainsight, Zendesk, HubSpot, Gong")
+  .replace("from 104% to **112%**", "from 104% to **118%**")
+  .replace(
+    "* Cut average onboarding time",
+    "* Built the renewal forecast that finance now uses, accurate to within **3%** of booked revenue each quarter\n* Cut average onboarding time",
+  );
+
+export function successLibrary(now = new Date()): Library {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
+  const lib = emptyLibrary();
+  lib.settings = {
+    ...lib.settings,
+    name: "Riley Novak",
+    toneWords: ["excited", "thrilled", "passionate", "energized"],
+    flagDashes: true,
+    location: "Lakeside",
+    mustInclude: ["Fernbrook Software"],
+    experienceClaims: [{ area: "customer success", years: 8 }],
+    teamSizes: [3],
+    payFloor: 140000,
+  };
+  lib.versions = [
+    { id: "v-1", n: 1, label: "v1", note: "First version", content: customerV1, createdAt: day(-30) + "T12:00:00.000Z" },
+    { id: "v-2", n: 2, label: "v2", note: "Led with retention results", content: customerV2, createdAt: day(-12) + "T12:00:00.000Z" },
+  ];
+  lib.currentVersion = "v-2";
+  const base = { setup: "Remote", bonus: "Unknown", contact: "", url: "", notes: "", createdAt: day(-20), updatedAt: day(-2) };
+  lib.applications = [
+    { ...base, id: "a-1", company: "Northwind Finance", role: "Customer Success Lead", status: "Interviewing", appliedOn: day(-20), versionId: "v-1", base: "$150K - $175K", nextStep: "Panel with the VP of Customer Success", nextDate: day(3), bonus: "Mentioned" },
+    { ...base, id: "a-2", company: "Tidewater Labs", role: "Senior Customer Success Manager", status: "Applied", appliedOn: day(-10), versionId: "v-2", base: "$115K - $130K", nextStep: "", nextDate: "", setup: "Requires relocation" },
+    { ...base, id: "a-3", company: "Cobalt Co", role: "Director of Customer Success", status: "Interested", appliedOn: "", versionId: "", base: "", nextStep: "Ask Dana for an intro", nextDate: day(-1) },
+    { ...base, id: "a-4", company: "Granite Works", role: "Customer Success Manager, Enterprise", status: "Offer", appliedOn: day(-18), versionId: "v-2", base: "$145K - $165K", nextStep: "Reply to the offer", nextDate: day(4), bonus: "Mentioned" },
+  ];
+  lib.contacts = [
+    { id: "c-1", name: "Dana Whitfield", company: "Cobalt Co", title: "VP of Customer Success", relationship: "Former colleague", reach: "dana@example.com", followUp: day(5), notes: "Offered to pass my resume along.", shares: [{ id: "s-1", versionId: "v-1", date: day(-25), note: "After coffee" }], createdAt: day(-25), updatedAt: day(-25) },
+  ];
+  lib.headlines = [{ id: "h-1", n: 1, label: "v1", text: "Senior Customer Success Manager | Retention and renewals for B2B software | 118% net revenue retention", note: "First headline", createdAt: day(-12) + "T12:00:00.000Z" }];
+  lib.currentHeadline = "h-1";
+  return lib;
+}
+
 export const SAMPLES: Sample[] = [
   { id: "engineer", label: "Software engineer", role: "software engineer", build: engineerLibrary },
   { id: "product", label: "Product manager", role: "product manager", build: productLibrary },
+  { id: "success", label: "Customer success", role: "customer success manager", build: successLibrary },
 ];
 
 // The sample the app loads today: the engineer.
