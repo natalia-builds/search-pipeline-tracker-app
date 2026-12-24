@@ -14,7 +14,7 @@ The resume editor uses a few simple marks to know what's a heading, a bullet, or
 | Dates lined up on the right | Press **Tab** between the job title and the dates. The title is shown in bold. |
 | Your contact details, in smaller gray text | Put them on the line right after your name |
 
-In the editor, the Tab key types a tab. To move on to the next field, press Esc and then Tab, or press Shift+Tab to go back. The same help, with this example, is beside the editor, under **Show formatting help** (below the editor on a narrow window).
+In the editor, the Tab key types a tab. To move on to the next field, press Esc and then Tab, or press Shift+Tab to go back. The same help, with this example, is beside the editor, under **Show formatting help** (below the editor on a narrow window). The example can also be downloaded there as a PDF.
 
 Here's a short example. The space before each date is a Tab.
 

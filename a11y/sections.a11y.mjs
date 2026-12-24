@@ -130,6 +130,32 @@ for (const [setup, viewport, colorScheme] of setups) {
       await expectNoAxeViolations(page, `Resume Edit tab, ${setup}`);
     });
 
+    test("Resume PDF downloads: the example and a version download, and focus stays on the button", async ({ page }) => {
+      const openTab = (name) => page.getByRole("group", { name: "Resume views" }).getByRole("button", { name }).click();
+      // Starts waiting for the download before the key press, so it can't be missed.
+      const pressForDownload = async (button) => {
+        await button.focus();
+        const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+        return download.suggestedFilename();
+      };
+
+      await page.goto(`${url}/#resume`);
+      await openTab("Edit");
+      await page.getByRole("button", { name: "Show formatting help" }).click();
+      await page.locator("#vNote").fill("Kept after the download");
+      const example = page.getByRole("button", { name: "Download example as PDF" });
+      expect(await pressForDownload(example)).toBe("formatting-example.pdf");
+      await expect(page.locator("#status")).toContainText("PDF downloaded (1 page).");
+      await expect(example).toBeFocused();
+      await expect(example).toBeEnabled();
+      await expect(page.locator("#vNote")).toHaveValue("Kept after the download");
+
+      await openTab("Preview");
+      const version = page.getByRole("button", { name: "Download PDF" });
+      expect(await pressForDownload(version)).toMatch(/ Resume .+\.pdf$/);
+      await expect(version).toBeFocused();
+    });
+
     test("Resume Edit tab: formatting help takes the preview's place and has no axe violations", async ({ page }) => {
       await page.goto(`${url}/#resume`);
       await page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
