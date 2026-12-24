@@ -126,3 +126,30 @@ describe("PDF italics", () => {
     expect(list.some((t) => /[*_]/.test(t.text))).toBe(false);
   });
 });
+
+// The texts drawn on each page, in order.
+const pageTexts = async (md: string) => {
+  const t = await (await makeResumePdf(md, 0, "/")).blob.text();
+  return t
+    .split("endstream")
+    .filter((page) => page.includes(" Tj"))
+    .map((page) => [...page.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]));
+};
+
+describe("PDF heading at the bottom of a page", () => {
+  it("moves the dates to the next page together with the company name", async () => {
+    const md = [
+      "# Pat Lee",
+      "## Summary",
+      "## Experience",
+      ...Array(35).fill("* Led a launch"),
+      ...Array(8).fill("Plain line"),
+      "### Acme Corp\t2019 - 2024",
+      "* Shipped it",
+    ].join("\n");
+    const pages = await pageTexts(md);
+    expect(pages).toHaveLength(2);
+    expect(pages[0].at(-1)).toBe("Plain line");
+    expect(pages[1]).toEqual(["2019 - 2024", "Acme Corp", "Shipped it"]);
+  });
+});

@@ -197,7 +197,8 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
         y += 13 * s;
       } else {
         y += 4;
-        need(14);
+        // The dates and the title must land on the same page, so room for both is reserved before either is drawn.
+        need(Math.max(14, 14.5 * s * L));
         if (headDates) {
           doc.setFont(FACE, "normal");
           doc.setFontSize(9.5 * s);
@@ -212,7 +213,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
       const [left, ...right] = line.split("\t");
       const r = stripMarks(clean(right.join(" "))).trim();
       y += 3;
-      need(13);
+      need(Math.max(13, 13 * s * L));
       doc.setFont(FACE, "normal");
       doc.setFontSize(9.5 * s);
       doc.setTextColor(...MUT);
