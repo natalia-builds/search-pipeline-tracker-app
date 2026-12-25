@@ -130,6 +130,48 @@ for (const [setup, viewport, colorScheme] of setups) {
       await expectNoAxeViolations(page, `Resume Edit tab, ${setup}`);
     });
 
+    test("Resume Edit tab: draft page breaks follow typing and have no axe violations", async ({ page }) => {
+      const editor = page.locator("#ed");
+      const preview = page.locator("#draftPreview");
+      const sheet = page.locator("#draftSheet");
+      const count = page.locator("#draftPageCount");
+      const breaks = sheet.locator(".page-break");
+      const bullets = Array.from({ length: 150 }, (_, i) => `* Invented result number ${i + 1}`);
+
+      await page.goto(`${url}/#resume`);
+      await page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
+      await expect(preview).toBeVisible();
+      await editor.fill(["# Pat Lee", "## Experience", ...bullets].join("\n"));
+      // The count may also say the text is too long for the page limit, so read the number of pages from either wording.
+      await expect(count).toHaveText(/the PDF is \d+ pages\b/i);
+      const total = Number((await count.textContent()).match(/the PDF is (\d+)/i)[1]);
+      expect(total).toBeGreaterThan(2);
+      await expect(breaks).toHaveCount(total - 1);
+
+      if (viewport === desktop) {
+        expect(await preview.evaluate((el) => (el.scrollTop = 200))).toBe(200);
+      }
+      const middle = await editor.evaluate((el) => {
+        const at = el.value.indexOf("\n", Math.floor(el.value.length / 2));
+        el.focus();
+        el.setSelectionRange(at, at);
+        return at;
+      });
+      await page.keyboard.type("Zebra");
+      await expect(sheet).toContainText("Zebra");
+      await expect(editor).toBeFocused();
+      expect(await editor.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([middle + 5, middle + 5]);
+      await expect(breaks).toHaveCount(total - 1);
+      if (viewport === desktop) expect(await preview.evaluate((el) => el.scrollTop)).toBe(200);
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume Edit tab with page breaks, ${setup}`);
+
+      await editor.fill("# Pat Lee\n## Experience\n* One invented result");
+      await expect(count).toHaveText("The PDF is 1 page.");
+      await expect(breaks).toHaveCount(0);
+    });
+
     test("Resume PDF downloads: the example and a version download, and focus stays on the button", async ({ page }) => {
       const openTab = (name) => page.getByRole("group", { name: "Resume views" }).getByRole("button", { name }).click();
       // Starts waiting for the download before the key press, so it can't be missed.

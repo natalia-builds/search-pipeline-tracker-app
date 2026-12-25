@@ -245,7 +245,7 @@ function updateHeadlineSave(rawText: string) {
 }
 
 /* ---------- shared pieces ---------- */
-/** The last page layout worked out for the Preview tab, and the text and page limit it was for. */
+/** The last page layout worked out, and the text and page limit it was for. */
 let laidOut: { md: string; limit: number; pages: PdfPages | null } | null = null;
 const pagesFor = (md: string) => (laidOut && laidOut.md === md && laidOut.limit === lib.settings.pageLimit ? laidOut : null);
 function pageCountText(md: string): string {
@@ -256,21 +256,32 @@ function pageCountText(md: string): string {
   if (!fit) return `Too long for ${pages(lib.settings.pageLimit)} at a readable size, so the PDF is ${pages(n)}. Trim a bullet or two, or raise the page limit.`;
   return `The PDF is ${pages(n)}.`;
 }
-/** Works out the pages for the version on the Preview tab, then fills them in without redrawing the rest. */
+/** Where the page count and breaks show now, and the text they are for: the Preview tab's version, or the draft beside the editor. */
+function pagesShown() {
+  if (S.section !== "resume") return null;
+  const md = S.tab === "preview" ? shownVersion()?.content : S.tab === "edit" && previewOn() ? $<HTMLTextAreaElement>("#ed")?.value : undefined;
+  return md === undefined ? null : { tab: S.tab, md };
+}
+/** Works out the pages for the text being shown, then fills in the count and breaks without redrawing the rest. */
 async function updatePages() {
-  const md = shownVersion()?.content;
-  if (S.section !== "resume" || S.tab !== "preview" || md === undefined || pagesFor(md)) return;
-  const limit = lib.settings.pageLimit;
-  let result: PdfPages | null = null;
-  try {
-    const { resumePages } = await import("../lib/pdf");
-    result = await resumePages(md, limit, BASE);
-  } catch {}
-  // The person may have moved on, or changed the limit, while this was being worked out.
-  if (S.section !== "resume" || S.tab !== "preview" || shownVersion()?.content !== md || lib.settings.pageLimit !== limit) return;
-  laidOut = { md, limit, pages: result };
+  const shown = pagesShown();
+  if (!shown) return;
+  const { tab, md } = shown;
+  if (md.trim() && !pagesFor(md)) {
+    const limit = lib.settings.pageLimit;
+    let result: PdfPages | null = null;
+    try {
+      const { resumePages } = await import("../lib/pdf");
+      result = await resumePages(md, limit, BASE);
+    } catch {}
+    // The person may have moved on, typed more, or changed the limit, while this was being worked out.
+    const now = pagesShown();
+    if (now?.tab !== tab || now.md !== md || lib.settings.pageLimit !== limit) return;
+    laidOut = { md, limit, pages: result };
+  }
+  if (tab === "edit") return drawDraft(md);
   $("#pageCount")!.textContent = pageCountText(md);
-  if (result?.starts.length) $("#previewSheet")!.innerHTML = renderMarkdown(md, result.starts);
+  $("#previewSheet")!.innerHTML = renderMarkdown(md, pagesFor(md)?.pages?.starts);
 }
 
 const LEVEL_WORD = { ok: "Passed", warn: "Check", fail: "Problem" };
@@ -305,13 +316,21 @@ function updatePanel() {
   col.closest(".cols")!.classList.toggle("previewing", !col.hidden);
   $("#formatHelp")!.hidden = !S.helpOpen;
   $("#draftPreview")!.hidden = !previewOn();
-  if (previewOn()) $("#draftSheet")!.innerHTML = draftSheetHtml($<HTMLTextAreaElement>("#ed")!.value);
+  if (previewOn()) {
+    drawDraft($<HTMLTextAreaElement>("#ed")!.value);
+    void updatePages();
+  }
   $('[data-act="formathelp"]')!.textContent = `${S.helpOpen ? "Hide" : "Show"} formatting help`;
   $('[data-act="draftpreview"]')!.textContent = `${previewOn() ? "Hide" : "Show"} draft preview`;
 }
 
 function draftSheetHtml(md: string) {
-  return md.trim() ? renderMarkdown(md) : '<p class="hint">Your resume will appear here as you type.</p>';
+  return md.trim() ? renderMarkdown(md, pagesFor(md)?.pages?.starts) : '<p class="hint">Your resume will appear here as you type.</p>';
+}
+const draftCountText = (md: string) => (md.trim() ? pageCountText(md) : "");
+function drawDraft(md: string) {
+  $("#draftPageCount")!.textContent = draftCountText(md);
+  $("#draftSheet")!.innerHTML = draftSheetHtml(md);
 }
 
 function sentTo(vid: string) {
@@ -494,6 +513,7 @@ function resumeHtml() {
         ${formatHelpHtml()}
         <section class="side-panel" id="draftPreview" aria-label="Draft preview" tabindex="0"${previewOn() ? "" : " hidden"}>
           <h3 class="card-h">Draft preview</h3>
+          <p class="hint" id="draftPageCount">${esc(draftCountText(text))}</p>
           <div class="sheet" id="draftSheet">${draftSheetHtml(text)}</div>
         </section>
       </div>
@@ -1486,8 +1506,10 @@ document.addEventListener("input", (e) => {
     sideTimer = window.setTimeout(() => {
       const side = $("#liveSide");
       if (side) side.innerHTML = sideHtml(t.value);
-      const sheet = $("#draftSheet");
-      if (sheet && previewOn()) sheet.innerHTML = draftSheetHtml(t.value);
+      if (!pagesShown()) return;
+      // Once a layout has worked, wait for the next one (a few milliseconds) and draw once, so the breaks don't flicker.
+      if (!laidOut?.pages) drawDraft(t.value);
+      void updatePages();
     }, 250);
   }
 });
