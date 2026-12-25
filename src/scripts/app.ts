@@ -376,7 +376,7 @@ function formatHelpHtml() {
       <p><strong>From Word or a PDF:</strong> paste it in, then add the marks above. You only do this once; later versions start from the last one.</p>
       <p class="example-h"><strong>Example</strong> (the space before each date is a Tab):</p>
       <pre class="example">${esc(FORMAT_EXAMPLE)}</pre>
-      <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button>${back}</div>
+      <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button><button class="btn small" data-act="examplepdf">Download example as PDF</button>${back}</div>
     </div>
   </section>`;
 }
@@ -868,17 +868,20 @@ function downloadBackup() {
   commit((l) => (l.lastBackupAt = now.toISOString()), `Backup downloaded as ${backupFilename(now)}. Keep it somewhere safe, such as a cloud drive.`);
 }
 
-async function downloadPdf(btn: HTMLButtonElement, vid: string) {
+function downloadVersionPdf(btn: HTMLButtonElement, vid: string) {
   const v = vById(vid);
   if (!v) return;
+  const name = (lib.settings.name || "Resume").replace(/[\\/:*?"<>|]/g, "");
+  return downloadPdf(btn, v.content, lib.settings.pageLimit, `${name} Resume ${v.label.replace(/[\\/:*?"<>|]/g, "")}.pdf`);
+}
+
+async function downloadPdf(btn: HTMLButtonElement, md: string, limit: number, filename: string) {
   btn.disabled = true;
   announce("Building PDF...");
-  const limit = lib.settings.pageLimit;
   try {
     const { makeResumePdf } = await import("../lib/pdf");
-    const res = await makeResumePdf(v.content, limit, BASE);
-    const name = (lib.settings.name || "Resume").replace(/[\\/:*?"<>|]/g, "");
-    download(res.blob, `${name} Resume ${v.label.replace(/[\\/:*?"<>|]/g, "")}.pdf`);
+    const res = await makeResumePdf(md, limit, BASE);
+    download(res.blob, filename);
     if (res.fit) announce(`PDF downloaded (${pages(res.pages)}).`);
     else
       announce(
@@ -894,6 +897,8 @@ async function downloadPdf(btn: HTMLButtonElement, vid: string) {
     } else announce("Couldn't build the PDF: " + (err as Error).message, "error");
   } finally {
     btn.disabled = false;
+    // Turning the button off drops keyboard focus, so put it back unless it has moved somewhere else.
+    if (document.activeElement === document.body) btn.focus({ preventScroll: true });
   }
 }
 
@@ -1141,7 +1146,9 @@ function handleAction(el: HTMLElement) {
       return;
     }
     case "pdf":
-      return void downloadPdf(el as HTMLButtonElement, id);
+      return void downloadVersionPdf(el as HTMLButtonElement, id);
+    case "examplepdf":
+      return void downloadPdf(el as HTMLButtonElement, FORMAT_EXAMPLE, 1, "formatting-example.pdf");
     case "openapp":
       S.section = "apps";
       S.filter = "All";
