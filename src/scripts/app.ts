@@ -6,6 +6,7 @@ import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } fro
 import { SAMPLES } from "../lib/sample";
 import type { PdfPages } from "../lib/pdf";
 import { AI_INSTRUCTIONS, FORMAT_EXAMPLE } from "../lib/formatHelp";
+import { APP_VERSION, hasNews, releaseOf, releasesUpTo } from "../lib/news";
 import { setupStatus, type SetupLevel, type SetupSection } from "../lib/setup";
 import { tidyPasted } from "../lib/tidy";
 import { openServerStore } from "../lib/serverStore";
@@ -96,6 +97,8 @@ const S = {
   /** Whether the Edit tab shows the draft preview. It is shown until the person hides it. */
   draftPreview: pref.get("draftPreview") !== "hidden",
   setupReminders: pref.get("setupReminders") !== "hidden",
+  /** Whether to say, once, that the app was updated. Worked out below, when the page opens. */
+  news: false,
   hlCmpA: null as string | null,
   hlCmpB: null as string | null,
   delV: null as string | null,
@@ -164,6 +167,9 @@ const hlById = (id: string | null) => lib.headlines.find((h) => h.id === id) || 
 const shownVersion = () => vById(S.view) || current();
 const curHeadline = () => hlById(lib.currentHeadline) || hlSorted().slice(-1)[0] || null;
 const hasData = () => !!(lib.versions.length || lib.applications.length || lib.contacts.length || lib.headlines.length);
+// Without browser storage there is nowhere to remember that the note was seen, so it isn't shown.
+S.news = !!prefStore && hasNews(pref.get("seenVersion"), APP_VERSION, hasData());
+if (!S.news && store && !S.loadError) pref.set("seenVersion", APP_VERSION);
 const DRAFT = "draft.resume";
 const HL_DRAFT = "draft.headline";
 
@@ -416,6 +422,10 @@ function bannersHtml() {
   if (S.saveError) out.push(`<div class="banner danger" role="alert"><span>${esc(S.saveError)}</span><button class="btn small" data-act="backup">Download backup</button></div>`);
   if (!store) out.push(`<div class="banner danger" role="alert"><span>${esc(S.serverError || "The tracker can't save your data right now.")}</span></div>`);
   if (S.outOfDate) out.push(`<div class="banner danger" role="alert"><span>${esc(STALE_PAGE_MESSAGE)}</span><button class="btn small" data-act="reload">Reload page</button></div>`);
+  if (S.news)
+    out.push(
+      `<div class="banner"><span>Updated to version ${esc(releaseOf(APP_VERSION))}.</span><span class="bar"><button class="btn small" data-act="seenews">See what's new</button><button class="btn small" data-act="dismissnews">Dismiss<span class="sr-only"> the update note</span></button></span></div>`,
+    );
   const stale = !lib.lastBackupAt || daysSince(lib.lastBackupAt.slice(0, 10)) >= 14;
   if (hasData() && stale && S.section !== "settings")
     out.push(
@@ -840,6 +850,7 @@ function settingsHtml() {
     <p>The Getting started list, and the markers on sections you haven't started.</p>
     <div class="bar"><button class="btn" data-act="setupreminders">${remindersButtonText()}</button></div>
   </section>
+  ${newsHtml()}
   <section class="panel" aria-labelledby="wipeH">
     <h3 id="wipeH" class="sec-h">Delete everything</h3>
     <p>Removes all your data from this computer. This can't be undone, so download a backup first if you might want it later.</p>
@@ -915,6 +926,18 @@ function render(focusTarget?: string) {
     if (el) el.focus({ preventScroll: true });
     else if (focusTarget === undefined && !document.activeElement?.closest("#app")) $("#work h2")?.focus();
   }
+}
+
+/** The version in use and what changed in it, with earlier versions folded away. */
+function newsHtml() {
+  const [latest, ...earlier] = releasesUpTo(APP_VERSION);
+  const list = (r: (typeof earlier)[number]) => `<ul class="news">${r.changes.map((c) => `<li><strong>${esc(c.title)}.</strong> ${esc(c.text)}</li>`).join("")}</ul>`;
+  return `<section class="panel" aria-labelledby="newsH">
+    <h3 id="newsH" class="sec-h" tabindex="-1">What's new</h3>
+    <p>You're using version ${esc(APP_VERSION)}.</p>
+    ${latest ? list(latest) : ""}
+    ${earlier.length ? `<details><summary>Earlier versions</summary>${earlier.map((r) => `<h4>Version ${esc(r.version)}</h4>${list(r)}`).join("")}</details>` : ""}
+  </section>`;
 }
 
 /** Moves focus to the section heading after switching sections, the way a new page would. */
@@ -1215,6 +1238,16 @@ function handleAction(el: HTMLElement) {
         el.textContent = remindersButtonText();
       } else render("#work h2");
       return announce(S.setupReminders ? "Set-up reminders are on." : "Set-up reminders hidden. You can bring them back in Settings.");
+    case "seenews":
+    case "dismissnews":
+      S.news = false;
+      pref.set("seenVersion", APP_VERSION);
+      if (a === "seenews" && S.section !== "settings") goTo("settings");
+      // Only the notices are redrawn, so anything typed in the section stays.
+      else $("#banners")!.innerHTML = bannersHtml();
+      if (a === "seenews") $("#newsH")!.scrollIntoView();
+      $(a === "seenews" ? "#newsH" : "#work h2")!.focus({ preventScroll: true });
+      return;
     case "formathelp":
       S.helpOpen = !S.helpOpen;
       updatePanel();

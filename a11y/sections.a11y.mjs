@@ -1,7 +1,7 @@
 // Runs the axe scan from docs/accessibility-checks.md on the opening view of each section,
 // with sample data, at desktop and phone widths, in light and dark mode.
 import { expect, test } from "@playwright/test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,13 @@ import { startServer } from "../server/start.mjs";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const distDir = join(root, "dist");
 const axePath = join(root, "node_modules", "axe-core", "axe.min.js");
+const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+// A trial version such as 1.2.0-rc.1 counts as 1.2.0, as in src/lib/news.ts.
+const release = version.split("-")[0];
+// The versions that have notes in src/lib/news.ts, up to this one. Node can't import that file, so it is read as text.
+const noted = [...readFileSync(join(root, "src", "lib", "news.ts"), "utf8").matchAll(/version: "([\d.]+)"/g)]
+  .map((match) => match[1])
+  .filter((v) => v.localeCompare(release, undefined, { numeric: true }) <= 0);
 // The same rule sets as the scan by hand.
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -365,6 +372,63 @@ for (const [setup, viewport, colorScheme] of setups) {
       await expect(nav.locator('[data-section="apps"]')).toContainText("not started");
       expect(await sideways()).toBeLessThanOrEqual(0);
       await expectNoAxeViolations(page, `Settings with set-up reminders, ${setup}`);
+    });
+
+    test("Update note and What's new have no axe violations", async ({ page }) => {
+      const note = page.locator("#banners").getByText(`Updated to version ${release}.`);
+      const seeNews = page.getByRole("button", { name: "See what's new" });
+      const heading = page.getByRole("heading", { name: "What's new" });
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+      // Saved data with no record of a version, as for anyone updating from 1.1.0.
+      await page.goto(`${url}/#resume`);
+      await expect(note).toBeVisible();
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Update note, ${setup}`);
+      await seeNews.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#work h2")).toHaveText("Settings and backup");
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect(note).toHaveCount(0);
+
+      await page.reload();
+      await expect(page.locator("#work h2")).toHaveText("Settings and backup");
+      await expect(heading).toBeVisible();
+      await expect(note).toHaveCount(0);
+
+      // Which earlier versions there are depends on the version in package.json, and there may be none.
+      const earlier = page.locator("#work details", { hasText: "Earlier versions" });
+      const older = noted.slice(1);
+      await expect(earlier).toHaveCount(older.length ? 1 : 0);
+      if (older.length) {
+        await expect(earlier).not.toHaveAttribute("open");
+        await earlier.locator("summary").focus();
+        await page.keyboard.press("Enter");
+        for (const v of older) await expect(earlier.getByRole("heading", { name: `Version ${v}` })).toBeVisible();
+      }
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Settings with What's new, ${setup}`);
+
+      // An older version last seen: the note is back, and dismissing it leaves the editor alone.
+      await page.evaluate(() => localStorage.setItem("spt.seenVersion", "0.0.1"));
+      await page.goto(`${url}/#resume`);
+      await page.reload();
+      await expect(note).toBeVisible();
+      await page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
+      const editor = page.locator("#ed");
+      await editor.fill("# Pat Lee\nTyped before dismissing");
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume Edit tab with update note, ${setup}`);
+      await page.getByRole("button", { name: "Dismiss the update note" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(note).toHaveCount(0);
+      await expect(editor).toHaveValue("# Pat Lee\nTyped before dismissing");
+      await expect(page.locator("#work h2")).toBeFocused();
+
+      await page.reload();
+      await expect(page.locator("#work h2")).toHaveText("Resume");
+      await expect(note).toHaveCount(0);
     });
   });
 }
