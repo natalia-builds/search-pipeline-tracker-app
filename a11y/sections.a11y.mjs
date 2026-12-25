@@ -198,7 +198,8 @@ for (const [setup, viewport, colorScheme] of setups) {
       await expect(version).toBeFocused();
     });
 
-    test("Resume Edit tab: formatting help takes the preview's place and has no axe violations", async ({ page }) => {
+    test("Resume Edit tab: formatting help takes the preview's place and has no axe violations", async ({ page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
       await page.goto(`${url}/#resume`);
       await page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
       const editor = page.locator("#ed");
@@ -235,6 +236,13 @@ for (const [setup, viewport, colorScheme] of setups) {
       expect(panel.y + panel.height).toBeLessThanOrEqual(checks.y);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       await expectNoAxeViolations(page, `Resume Edit tab with formatting help, ${setup}`);
+
+      const copyInstructions = page.getByRole("button", { name: "Copy instructions for an AI tool" });
+      await copyInstructions.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#status")).toHaveText("Copied.");
+      await expect(copyInstructions).toBeFocused();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/My resume:\n$/);
 
       await page.getByRole("button", { name: "Hide formatting help" }).click();
       await expect(preview).toBeVisible();
