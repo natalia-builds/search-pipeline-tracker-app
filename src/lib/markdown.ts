@@ -27,7 +27,14 @@ function inline(s: string): string {
 
 const looksLikeContact = (line: string) => /(\d{3}[.\-\s]\d{3}[.\-\s]\d{4})|@/.test(line);
 
-export function renderMarkdown(md: string): string {
+/** Where a page of the PDF starts: a line of the resume text (counted from 0), or partway through that line. */
+export interface PageStart {
+  line: number;
+  partway: boolean;
+}
+
+/** Turns the resume text into HTML. With `starts`, adds a divider where each page of the PDF starts. */
+export function renderMarkdown(md: string, starts: PageStart[] = []): string {
   const lines = md.replace(/\r/g, "").split("\n");
   const out: string[] = [];
   let inList = false;
@@ -38,7 +45,16 @@ export function renderMarkdown(md: string): string {
       inList = false;
     }
   };
-  for (const raw of lines) {
+  let page = 1;
+  // Adds the dividers that belong before line `i`: pages starting at it, or partway through an earlier line.
+  const divide = (i: number) => {
+    for (; page <= starts.length && (starts[page - 1].line < i || (starts[page - 1].line === i && !starts[page - 1].partway)); page++) {
+      close();
+      out.push(`<p class="page-break"><span>Page ${page + 1} starts ${starts[page - 1].partway ? "partway through the line above" : "here"}</span></p>`);
+    }
+  };
+  for (const [i, raw] of lines.entries()) {
+    divide(i);
     const line = raw.trimEnd();
     if (!line.trim()) {
       close();
@@ -89,6 +105,7 @@ export function renderMarkdown(md: string): string {
     }
     out.push("<p>" + inline(line) + "</p>");
   }
+  divide(lines.length);
   close();
   return out.join("\n");
 }

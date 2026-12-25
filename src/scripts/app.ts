@@ -4,6 +4,7 @@ import { applicationFlags, HEADLINE_MAX, headlineChecks, resumeChecks, type Chec
 import { lineDiff, wordDiff } from "../lib/diff";
 import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } from "../lib/markdown";
 import { SAMPLES } from "../lib/sample";
+import type { PdfPages } from "../lib/pdf";
 import { tidyPasted } from "../lib/tidy";
 import { openServerStore } from "../lib/serverStore";
 import { isStalePageError, STALE_PAGE_MESSAGE } from "../lib/stale";
@@ -155,6 +156,7 @@ const sharedWith = (vid: string) => lib.contacts.filter((c) => c.shares.some((s)
 const lastShare = (c: Contact) => c.shares.slice().sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 const hlSorted = () => lib.headlines.slice().sort((a, b) => a.n - b.n);
 const hlById = (id: string | null) => lib.headlines.find((h) => h.id === id) || null;
+const shownVersion = () => vById(S.view) || current();
 const curHeadline = () => hlById(lib.currentHeadline) || hlSorted().slice(-1)[0] || null;
 const hasData = () => !!(lib.versions.length || lib.applications.length || lib.contacts.length || lib.headlines.length);
 const DRAFT = "draft.resume";
@@ -243,6 +245,34 @@ function updateHeadlineSave(rawText: string) {
 }
 
 /* ---------- shared pieces ---------- */
+/** The last page layout worked out for the Preview tab, and the text and page limit it was for. */
+let laidOut: { md: string; limit: number; pages: PdfPages | null } | null = null;
+const pagesFor = (md: string) => (laidOut && laidOut.md === md && laidOut.limit === lib.settings.pageLimit ? laidOut : null);
+function pageCountText(md: string): string {
+  const known = pagesFor(md);
+  if (!known) return "Working out the page count...";
+  if (!known.pages) return "The page count couldn't be worked out.";
+  const { pages: n, fit } = known.pages;
+  if (!fit) return `Too long for ${pages(lib.settings.pageLimit)} at a readable size, so the PDF is ${pages(n)}. Trim a bullet or two, or raise the page limit.`;
+  return `The PDF is ${pages(n)}.`;
+}
+/** Works out the pages for the version on the Preview tab, then fills them in without redrawing the rest. */
+async function updatePages() {
+  const md = shownVersion()?.content;
+  if (S.section !== "resume" || S.tab !== "preview" || md === undefined || pagesFor(md)) return;
+  const limit = lib.settings.pageLimit;
+  let result: PdfPages | null = null;
+  try {
+    const { resumePages } = await import("../lib/pdf");
+    result = await resumePages(md, limit, BASE);
+  } catch {}
+  // The person may have moved on, or changed the limit, while this was being worked out.
+  if (S.section !== "resume" || S.tab !== "preview" || shownVersion()?.content !== md || lib.settings.pageLimit !== limit) return;
+  laidOut = { md, limit, pages: result };
+  $("#pageCount")!.textContent = pageCountText(md);
+  if (result?.starts.length) $("#previewSheet")!.innerHTML = renderMarkdown(md, result.starts);
+}
+
 const LEVEL_WORD = { ok: "Passed", warn: "Check", fail: "Problem" };
 const checksCard = (list: Check[], title = "Checks") =>
   `<section class="card" aria-label="${esc(title)}"><h3 class="card-h">${esc(title)}</h3>${
@@ -432,7 +462,8 @@ function resumeHtml() {
         <label class="inline-select">Page limit <select class="f" id="pageLimit">${pageLimitOptions()}</select></label>
         <button class="btn" data-act="copy" data-id="${esc(v.id)}">Copy as plain text</button><button class="btn" data-act="toedit" data-id="${esc(v.id)}">Edit from this version</button></div>
       <div class="bar">${v.note ? `<span class="hint">${esc(v.label)}: ${esc(v.note)}</span>` : ""}${sentTo(v.id)}</div>
-      <div class="cols"><article class="sheet" aria-label="Resume ${esc(v.label)}">${renderMarkdown(v.content)}</article>${sideHtml(v.content)}</div>`;
+      <p class="hint" id="pageCount" role="status">${esc(pageCountText(v.content))}</p>
+      <div class="cols"><article class="sheet" id="previewSheet" aria-label="Resume ${esc(v.label)}">${renderMarkdown(v.content, pagesFor(v.content)?.pages?.starts)}</article>${sideHtml(v.content)}</div>`;
   } else if (S.tab === "edit") {
     const draft = pref.get(DRAFT);
     const text = draft ?? (cur ? cur.content : "");
@@ -824,6 +855,7 @@ function render(focusTarget?: string) {
   const html = { resume: resumeHtml, apps: appsHtml, contacts: contactsHtml, headline: headlineHtml, settings: settingsHtml }[S.section]();
   $("#work")!.innerHTML = html;
   $("#work h2")?.setAttribute("tabindex", "-1");
+  void updatePages();
   if (key) {
     const el = document.querySelector<HTMLElement>(key);
     if (el) el.focus({ preventScroll: true });

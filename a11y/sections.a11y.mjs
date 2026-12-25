@@ -205,5 +205,49 @@ for (const [setup, viewport, colorScheme] of setups) {
       await expect(help).toBeVisible();
       await expect(preview).toBeHidden();
     });
+
+    // The long version and the page limit saved below would show up in other tests, so put the library back.
+    let libraryBefore;
+    test.afterEach(async ({ request }) => {
+      if (!libraryBefore) return;
+      const headers = { "X-SPT": "1" };
+      const now = await (await request.get(`${url}/api/library`, { headers })).json();
+      const restored = await request.put(`${url}/api/library`, { headers, data: { baseRev: now.rev, library: libraryBefore } });
+      expect(restored.ok()).toBe(true);
+      libraryBefore = undefined;
+    });
+
+    test("Resume Preview tab: page count and page breaks have no axe violations", async ({ page, request }) => {
+      libraryBefore = (await (await request.get(`${url}/api/library`, { headers: { "X-SPT": "1" } })).json()).library;
+      // The app saves in the background, so wait for each save before going on.
+      const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/library") && r.request().method() === "PUT");
+      const count = page.locator("#pageCount");
+      const breaks = page.locator(".sheet .page-break");
+      const limit = page.locator("#pageLimit");
+      const bullets = Array.from({ length: 150 }, (_, i) => `* Invented result number ${i + 1}`);
+
+      await page.goto(`${url}/#resume`);
+      await page.getByRole("group", { name: "Resume views" }).getByRole("button", { name: "Edit" }).click();
+      await page.locator("#ed").fill(["# Pat Lee", "## Experience", ...bullets].join("\n"));
+      await page.locator("#vLabel").fill("Several pages");
+      await Promise.all([saved(), page.getByRole("button", { name: "Save version" }).click()]);
+
+      await limit.focus();
+      await Promise.all([saved(), limit.selectOption("0")]);
+      await expect(count).toHaveText(/^The PDF is \d+ pages\.$/);
+      const total = Number((await count.textContent()).match(/\d+/)[0]);
+      expect(total).toBeGreaterThan(2);
+      await expect(breaks).toHaveCount(total - 1);
+      await expect(breaks.first()).toHaveText("Page 2 starts here");
+      await expect(limit).toBeFocused();
+
+      await Promise.all([saved(), limit.selectOption("1")]);
+      await expect(count).toContainText("Too long for 1 page");
+      await expect(breaks).toHaveCount(total - 1);
+      await expect(limit).toBeFocused();
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume Preview tab with page breaks, ${setup}`);
+    });
   });
 }
