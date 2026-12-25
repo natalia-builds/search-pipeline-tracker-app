@@ -5,6 +5,7 @@ import { lineDiff, wordDiff } from "../lib/diff";
 import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } from "../lib/markdown";
 import { SAMPLES } from "../lib/sample";
 import type { PdfPages } from "../lib/pdf";
+import { AI_INSTRUCTIONS, FORMAT_EXAMPLE } from "../lib/formatHelp";
 import { setupStatus, type SetupLevel, type SetupSection } from "../lib/setup";
 import { tidyPasted } from "../lib/tidy";
 import { openServerStore } from "../lib/serverStore";
@@ -422,20 +423,6 @@ function bannersHtml() {
 }
 
 /* ---------- resume ---------- */
-const FORMAT_EXAMPLE = `# Jordan Rivera
-jordan.rivera@example.com | 555.010.0199 | Springfield
-
-## Experience
-### Brightline Payments\t2019 - Present
-Senior Product Manager\t2021 - Present
-* Led an invoicing redesign that cut time to first payment by **31%**
-* Managed 4 direct reports across product and design
-Product Manager\t2019 - 2021
-* Launched instant payouts, now **18%** of payment volume
-
-## Education
-State University\tB.A. Economics`;
-
 function formatHelpHtml() {
   const rows: [string, string][] = [
     ["Your name, on the first line", "<code># Jordan Rivera</code>"],
@@ -461,7 +448,10 @@ function formatHelpHtml() {
       <p><strong>From Word or a PDF:</strong> paste it in, then add the marks above. You only do this once; later versions start from the last one.</p>
       <p class="example-h"><strong>Example</strong> (the space before each date is a Tab):</p>
       <pre class="example">${esc(FORMAT_EXAMPLE)}</pre>
-      <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button><button class="btn small" data-act="examplepdf">Download example as PDF</button>${back}</div>
+      <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button><button class="btn small" data-act="examplepdf">Download example as PDF</button></div>
+      <p><strong>With an AI tool:</strong> copy these instructions, paste them into the AI tool you use, and add your resume at the end. Copy its answer into the editor and check it against your original. If a date isn't on the right, choose <strong>Tidy pasted text</strong>.</p>
+      <p>This app sends nothing. Your resume goes to the AI tool you paste it into, under that tool's terms.</p>
+      <div class="bar"><button class="btn small" data-act="copyai">Copy instructions for an AI tool</button>${back}</div>
     </div>
   </section>`;
 }
@@ -1240,6 +1230,9 @@ function handleAction(el: HTMLElement) {
       return render("#ed");
     case "savev":
       return saveVersion();
+    case "copyai":
+      copyText(AI_INSTRUCTIONS);
+      return;
     case "copyexample":
       copyText(FORMAT_EXAMPLE);
       return;
