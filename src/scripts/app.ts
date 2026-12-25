@@ -28,7 +28,9 @@ function browserStore(): KeyValueStore | null {
     return null;
   }
 }
-// Per-device conveniences (open section, drafts) stay in the browser. Losing these is harmless.
+// Per-device conveniences (open section, unsaved drafts, hidden set-up reminders) stay in the
+// browser's storage, which belongs to one address, port included. A draft is work the person would
+// miss, so the desktop window keeps the same port (see desktop/port.mjs).
 // The library itself is saved by the local server, not here.
 const prefStore = browserStore();
 const pref = {

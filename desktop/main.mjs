@@ -1,12 +1,12 @@
-// The desktop shell: starts the local server on a free port and shows the app in a window.
+// The desktop shell: starts the local server (see port.mjs) and shows the app in a window.
 // `npm run desktop` builds the screens and runs this. The page gets no access to Node: all it
 // can do is talk to the local server, exactly as it does in a browser.
 import { app, BrowserWindow, dialog, session, shell } from "electron";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
-import { startServer } from "../server/start.mjs";
 import { desktopDataDir } from "./dataDir.mjs";
+import { startOnUsualPort } from "./port.mjs";
 import { appOrigin, isAllowedPermission, isAppUrl, isWebLink } from "./urls.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -76,7 +76,7 @@ app.whenReady().then(async () => {
   // The OS's per-user app-data folder (not the project folder), unless SPT_DATA_DIR says otherwise.
   const dataDir = desktopDataDir({ envDir: process.env.SPT_DATA_DIR, userDataDir: app.getPath("userData") });
   try {
-    running = await startServer({ port: 0, dataDir, distDir });
+    running = await startOnUsualPort({ dataDir, distDir });
   } catch (e) {
     return fail(String(e?.message || e));
   }
