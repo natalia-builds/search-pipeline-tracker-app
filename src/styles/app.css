@@ -54,6 +54,18 @@ header.top p { margin: 0; color: var(--muted); }
 .mtab:hover { color: var(--ink); }
 .mtab[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
 .mtab .n { font-family: var(--font-mono); font-size: 12px; margin-left: 6px; }
+/* Set-up markers: a ring for not started, a diamond for needs attention, a tick for done. They are drawn
+   with borders in the text's color, so they also show in high contrast mode. */
+.mark { display: inline-block; flex: none; box-sizing: border-box; width: 10px; height: 10px; }
+.mark.todo { border: 2px solid currentColor; border-radius: 50%; }
+.mark.look { border: 5px solid; transform: rotate(45deg) scale(0.9); color: var(--warn); }
+.mark.done { width: 6px; margin: 0 2px; border: solid var(--ok); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.mtab .mark { margin-left: 8px; }
+.mtab[aria-current="page"] .mark { color: inherit; }
+.attention { margin: 6px 0 0; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.steps li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; color: var(--muted); }
+.steps .link { text-align: left; min-height: 24px; }
 /* Messages are pinned to the top of the window so they are in view wherever the page is scrolled.
    Fixed positioning takes no room in the page, so nothing jumps when one appears. The two lines stay
    in the page when empty (zero height), because screen readers need the live regions to exist. */

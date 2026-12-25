@@ -291,5 +291,72 @@ for (const [setup, viewport, colorScheme] of setups) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       await expectNoAxeViolations(page, `Resume Preview tab with page breaks, ${setup}`);
     });
+
+    test("Set-up markers and the getting-started list have no axe violations", async ({ page, request }) => {
+      const headers = { "X-SPT": "1" };
+      const nav = page.locator("#nav");
+      const resumeButton = nav.locator('[data-section="resume"]');
+      const list = page.locator("#gettingStarted");
+      const openTab = (name) => page.getByRole("group", { name: "Resume views" }).getByRole("button", { name }).click();
+      // The app saves in the background, so wait for each save before going on.
+      const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/library") && r.request().method() === "PUT");
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+      // The finished sample has no markers and no list.
+      await page.goto(`${url}/#resume`);
+      await expect(page.locator("#work h2")).toHaveText("Resume");
+      await expect(nav.locator(".mark")).toHaveCount(0);
+      await expect(list).toHaveCount(0);
+
+      // Start from an empty library. The afterEach above puts the sample back.
+      const now = await (await request.get(`${url}/api/library`, { headers })).json();
+      libraryBefore = now.library;
+      const emptied = await request.put(`${url}/api/library`, { headers, data: { baseRev: now.rev, library: { schema: now.library.schema } } });
+      expect(emptied.ok()).toBe(true);
+      await page.reload();
+
+      await expect(nav.locator("[data-section]")).toHaveCount(5);
+      for (const button of await nav.locator("[data-section]").all()) await expect(button).toContainText("not started");
+      await expect(list.getByRole("listitem")).toHaveCount(3);
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Getting started list, ${setup}`);
+
+      // With no resume yet there are no tabs, so the welcome screen's button opens the editor.
+      await page.getByRole("button", { name: "Paste your resume" }).click();
+      await expect(list).toHaveCount(0);
+      await page.locator("#ed").fill("# Pat Lee\n## Experience\n### Engineer, Invented Co    2020 - 2022\n* One invented result");
+      await Promise.all([saved(), page.getByRole("button", { name: "Save version" }).click()]);
+      await expect(resumeButton).toContainText("needs attention");
+      await expect(page.locator(".attention")).toHaveText("Needs attention: 1 check needs a look.");
+      await expect(list).toBeVisible();
+      await openTab("Edit");
+      await expect(page.locator("#ed")).toBeVisible();
+      await expect(list).toHaveCount(0);
+      await openTab("Preview");
+
+      await list.getByRole("button", { name: "Hide set-up reminders" }).click();
+      await expect(list).toHaveCount(0);
+      await expect(nav).not.toContainText("not started");
+      await expect(resumeButton).toContainText("needs attention");
+      await expect(page.locator("#work h2")).toBeFocused();
+      await page.reload();
+      await expect(page.locator("#work h2")).toHaveText("Resume");
+      await expect(resumeButton).toContainText("needs attention");
+      await expect(nav).not.toContainText("not started");
+      await expect(list).toHaveCount(0);
+
+      await nav.locator('[data-section="settings"]').click();
+      const name = page.locator("#sName");
+      await name.fill("Typed but not saved");
+      const reminders = page.getByRole("button", { name: /set-up reminders/ });
+      await expect(reminders).toHaveText("Show set-up reminders");
+      await reminders.click();
+      await expect(reminders).toHaveText("Hide set-up reminders");
+      await expect(reminders).toBeFocused();
+      await expect(name).toHaveValue("Typed but not saved");
+      await expect(nav.locator('[data-section="apps"]')).toContainText("not started");
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Settings with set-up reminders, ${setup}`);
+    });
   });
 }

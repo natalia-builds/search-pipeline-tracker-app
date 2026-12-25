@@ -5,6 +5,7 @@ import { lineDiff, wordDiff } from "../lib/diff";
 import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } from "../lib/markdown";
 import { SAMPLES } from "../lib/sample";
 import type { PdfPages } from "../lib/pdf";
+import { setupStatus, type SetupLevel, type SetupSection } from "../lib/setup";
 import { tidyPasted } from "../lib/tidy";
 import { openServerStore } from "../lib/serverStore";
 import { isStalePageError, STALE_PAGE_MESSAGE } from "../lib/stale";
@@ -91,6 +92,7 @@ const S = {
   helpOpen: null as boolean | null,
   /** Whether the Edit tab shows the draft preview. It is shown until the person hides it. */
   draftPreview: pref.get("draftPreview") !== "hidden",
+  setupReminders: pref.get("setupReminders") !== "hidden",
   hlCmpA: null as string | null,
   hlCmpB: null as string | null,
   delV: null as string | null,
@@ -353,6 +355,39 @@ function pageLimitOptions() {
   return opts.join("");
 }
 
+/* ---------- set-up reminders ---------- */
+const LEVEL_TEXT: Record<SetupLevel, string> = { "not started": "Not started", "needs attention": "Needs attention", done: "Done" };
+// The shapes differ as well as the colors, and the words are always there too.
+const setupMark = (level: SetupLevel) => `<span class="mark ${{ "not started": "todo", "needs attention": "look", done: "done" }[level]}" aria-hidden="true"></span>`;
+
+/** The marker beside a section's name. A finished section has none, nor does one not started once reminders are hidden. */
+function navMark(level: SetupLevel) {
+  if (level === "done" || (level === "not started" && !S.setupReminders)) return "";
+  return `${setupMark(level)}<span class="sr-only">, ${level}</span>`;
+}
+
+/** Under a section's heading: why it needs attention. */
+function attentionHtml(section: SetupSection) {
+  const { level, reason } = setupStatus(lib)[section];
+  return level === "needs attention" ? `<p class="attention">${setupMark(level)}<span>Needs attention: ${esc(reason)}</span></p>` : "";
+}
+
+/** The first things to set up. Shown until each has been started, or the person hides it. */
+function gettingStartedHtml() {
+  const status = setupStatus(lib);
+  const steps: [SetupLevel, string, string][] = [
+    [status.resume.level, 'data-tab="edit"', "Add your resume"],
+    [status.settings.level, 'data-section="settings"', "Add your name and checks"],
+    [status.apps.level, 'data-section="apps"', "Add a role you're applying for"],
+  ];
+  if (!S.setupReminders || !steps.some(([level]) => level === "not started")) return "";
+  return `<section class="card" id="gettingStarted" aria-labelledby="gettingStartedH">
+    <div class="bar"><h3 class="card-h" id="gettingStartedH">Getting started</h3><span class="spacer"></span><button class="btn small" data-act="setupreminders">Hide<span class="sr-only"> set-up reminders</span></button></div>
+    <ul class="steps">${steps.map(([level, go, name]) => `<li>${setupMark(level)}<button class="link" ${go}>${name}</button><span class="hint">${LEVEL_TEXT[level]}</span></li>`).join("")}</ul>
+  </section>`;
+}
+const remindersButtonText = () => `${S.setupReminders ? "Hide" : "Show"} set-up reminders`;
+
 /* ---------- header, nav and banners ---------- */
 function renderNav() {
   const active = lib.applications.filter((a) => isActive(a.status)).length;
@@ -363,8 +398,9 @@ function renderNav() {
     ["headline", "LinkedIn headline", curHeadline()?.label || ""],
     ["settings", "Settings and backup", ""],
   ];
+  const status = setupStatus(lib);
   $("#nav")!.innerHTML = items
-    .map(([id, name, n]) => `<button class="mtab" data-section="${id}"${S.section === id ? ' aria-current="page"' : ""}>${name}${n ? `<span class="n">${esc(n)}</span>` : ""}</button>`)
+    .map(([id, name, n]) => `<button class="mtab" data-section="${id}"${S.section === id ? ' aria-current="page"' : ""}>${name}${n ? `<span class="n">${esc(n)}</span>` : ""}${navMark(status[id].level)}</button>`)
     .join("");
 }
 
@@ -461,7 +497,7 @@ function delVControl(vid: string, curId: string) {
 function resumeHtml() {
   const vs = versions();
   const cur = current();
-  const head = `<div class="work-head"><div><h2>Resume</h2><p class="sub">Save a new version whenever you tailor it, then link that version to where it went.</p></div>
+  const head = `<div class="work-head"><div><h2>Resume</h2><p class="sub">Save a new version whenever you tailor it, then link that version to where it went.</p>${attentionHtml("resume")}</div>
     <div class="bar">${cur ? `<span class="pill">Current: ${esc(cur.label)}</span><span class="pill muted">${fmtDate(cur.createdAt)}</span>` : ""}</div></div>`;
   const tabs: [ResumeTab, string][] = [
     ["preview", "Preview"],
@@ -470,7 +506,7 @@ function resumeHtml() {
     ["compare", "Compare"],
   ];
   const tabBar = `<div class="tabs" role="group" aria-label="Resume views">${tabs.map(([t, name]) => `<button class="tab" data-tab="${t}"${S.tab === t ? ' aria-current="true"' : ""}>${name}</button>`).join("")}</div>`;
-  if (!cur && S.tab !== "edit") return head + welcomeHtml();
+  if (!cur && S.tab !== "edit") return head + welcomeHtml() + gettingStartedHtml();
 
   let body = "";
   if (S.tab === "preview" && cur) {
@@ -541,7 +577,8 @@ function resumeHtml() {
       <div class="bar"><span class="pill add">${d.add} lines added</span><span class="pill del">${d.del} lines removed</span><span class="hint">Unchanged stretches are collapsed.</span></div>
       <div class="diff">${d.html || '<div class="gap">These versions are identical.</div>'}</div>`;
   }
-  return head + tabBar + body;
+  // Only on the Preview tab, so it never pushes the editor down.
+  return head + tabBar + (S.tab === "preview" ? gettingStartedHtml() : "") + body;
 }
 
 /* ---------- applications ---------- */
@@ -706,7 +743,7 @@ function delHControl(id: string, curId: string) {
 function headlineHtml() {
   const hs = hlSorted();
   const cur = curHeadline();
-  const head = `<div class="work-head"><div><h2>LinkedIn headline</h2><p class="sub">Every headline you've used, when it changed, and why. LinkedIn allows ${HEADLINE_MAX} characters.</p></div>
+  const head = `<div class="work-head"><div><h2>LinkedIn headline</h2><p class="sub">Every headline you've used, when it changed, and why. LinkedIn allows ${HEADLINE_MAX} characters.</p>${attentionHtml("headline")}</div>
     <div class="bar">${cur ? `<span class="pill">Current: ${esc(cur.label)}</span>` : ""}<button class="btn primary" data-act="hlnew" aria-expanded="${S.hlEditing}">${S.hlEditing ? "Close editor" : "New version"}</button></div></div>`;
   let editor = "";
   if (S.hlEditing) {
@@ -780,7 +817,7 @@ function settingsHtml() {
     ? `<div class="banner danger" role="alert" id="settingsErrors"><div><p><strong>Please fix ${S.settingsErrors.length === 1 ? "this" : "these"} before saving:</strong></p><ul>${S.settingsErrors.map((e) => `<li><a href="#${e.id}">${esc(e.msg)}</a></li>`).join("")}</ul></div></div>`
     : "";
   const counts = `${lib.versions.length} resume version${lib.versions.length === 1 ? "" : "s"}, ${lib.applications.length} application${lib.applications.length === 1 ? "" : "s"}, ${lib.contacts.length} contact${lib.contacts.length === 1 ? "" : "s"}, ${lib.headlines.length} headline${lib.headlines.length === 1 ? "" : "s"}`;
-  return `<div class="work-head"><div><h2>Settings and backup</h2><p class="sub">Your details and the checks run on your resume. These are saved on this computer too.</p></div></div>
+  return `<div class="work-head"><div><h2>Settings and backup</h2><p class="sub">Your details and the checks run on your resume. These are saved on this computer too.</p>${attentionHtml("settings")}</div></div>
   <section class="panel" aria-labelledby="backupH">
     <h3 id="backupH" class="sec-h">Backup</h3>
     <p>Your data is saved only on this computer, in a file in the app's data folder: ${counts}. ${lib.lastBackupAt ? `Last backup: ${fmtDate(lib.lastBackupAt)}.` : "No backup saved yet."}</p>
@@ -806,6 +843,11 @@ function settingsHtml() {
     ${field("sRel", "Relationship suggestions", 'Suggestions for "How you know them" on contacts, separated by commas.', input("sRel", listText(s.relationships)))}
     <div class="bar"><button class="btn primary" type="submit">Save settings</button></div>
   </form>
+  <section class="panel" aria-labelledby="remindersH">
+    <h3 id="remindersH" class="sec-h">Set-up reminders</h3>
+    <p>The Getting started list, and the markers on sections you haven't started.</p>
+    <div class="bar"><button class="btn" data-act="setupreminders">${remindersButtonText()}</button></div>
+  </section>
   <section class="panel" aria-labelledby="wipeH">
     <h3 id="wipeH" class="sec-h">Delete everything</h3>
     <p>Removes all your data from this computer. This can't be undone, so download a backup first if you might want it later.</p>
@@ -1172,6 +1214,15 @@ function handleAction(el: HTMLElement) {
       pref.set("draftPreview", show ? "shown" : "hidden");
       return updatePanel();
     }
+    case "setupreminders":
+      S.setupReminders = !S.setupReminders;
+      pref.set("setupReminders", S.setupReminders ? "shown" : "hidden");
+      if (S.section === "settings") {
+        // Updated in place, so anything typed in the form below stays.
+        renderNav();
+        el.textContent = remindersButtonText();
+      } else render("#work h2");
+      return announce(S.setupReminders ? "Set-up reminders are on." : "Set-up reminders hidden. You can bring them back in Settings.");
     case "formathelp":
       S.helpOpen = !S.helpOpen;
       updatePanel();

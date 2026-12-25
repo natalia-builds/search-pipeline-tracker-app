@@ -6,7 +6,7 @@ Use the production build (the `preview:a11y` script serves one), not only the de
 
 ## 1. Automated scan
 
-`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, on Resume's Edit tab with its draft preview (also with page breaks in it) and with the formatting help, and on Resume's Preview tab with page breaks (an invented resume several pages long), with sample data, at desktop and 375px widths, in light and dark mode. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
+`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, on Resume's Edit tab with its draft preview (also with page breaks in it) and with the formatting help, and on Resume's Preview tab with page breaks (an invented resume several pages long), with sample data, at desktop and 375px widths, in light and dark mode. It also scans, starting from an empty library, the getting-started list with the set-up markers beside the section names, and Settings with its set-up reminders button and those markers. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
 
 ```bash
 npm run build
