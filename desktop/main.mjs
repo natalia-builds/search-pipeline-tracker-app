@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { startServer } from "../server/start.mjs";
 import { desktopDataDir } from "./dataDir.mjs";
-import { appOrigin, isAppUrl, isWebLink } from "./urls.mjs";
+import { appOrigin, isAllowedPermission, isAppUrl, isWebLink } from "./urls.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(root, "dist");
@@ -42,9 +42,10 @@ function lockDownSession(port) {
   const ses = session.defaultSession;
   // No remote content: any web request to somewhere other than the local server is cancelled.
   ses.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (details, callback) => callback({ cancel: !isAppUrl(details.url, port) }));
-  // The app needs no camera, microphone, location or notifications.
-  ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  ses.setPermissionCheckHandler(() => false);
+  // The copy buttons put text on the clipboard. Everything else is refused: the app needs no camera,
+  // microphone, location or notifications, and never reads the clipboard.
+  ses.setPermissionRequestHandler((_contents, permission, callback, details) => callback(isAllowedPermission(permission, details.requestingUrl, port)));
+  ses.setPermissionCheckHandler((_contents, permission, origin) => isAllowedPermission(permission, origin, port));
 }
 
 function openWindow(port) {
