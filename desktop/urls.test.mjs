@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appOrigin, isAppUrl, isWebLink } from "./urls.mjs";
+import { appOrigin, isAllowedPermission, isAppUrl, isWebLink } from "./urls.mjs";
 
 describe("isAppUrl", () => {
   it("accepts pages on the app's own address and port", () => {
@@ -51,5 +51,24 @@ describe("isWebLink", () => {
 describe("appOrigin", () => {
   it("is this computer only", () => {
     expect(appOrigin(4399)).toBe("http://127.0.0.1:4399");
+  });
+});
+
+describe("isAllowedPermission", () => {
+  it("lets the app's own page write to the clipboard, for the copy buttons", () => {
+    expect(isAllowedPermission("clipboard-sanitized-write", "http://127.0.0.1:4399/", 4399)).toBe(true);
+    expect(isAllowedPermission("clipboard-sanitized-write", "http://127.0.0.1:4399", 4399)).toBe(true);
+  });
+
+  it("refuses it to any other page", () => {
+    expect(isAllowedPermission("clipboard-sanitized-write", "http://127.0.0.1:4400/", 4399)).toBe(false);
+    expect(isAllowedPermission("clipboard-sanitized-write", "https://example.com/", 4399)).toBe(false);
+    expect(isAllowedPermission("clipboard-sanitized-write", undefined, 4399)).toBe(false);
+  });
+
+  it("refuses every other permission, including reading the clipboard", () => {
+    for (const permission of ["clipboard-read", "media", "geolocation", "notifications", "fullscreen", "openExternal", ""]) {
+      expect(isAllowedPermission(permission, "http://127.0.0.1:4399/", 4399)).toBe(false);
+    }
   });
 });

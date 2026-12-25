@@ -23,3 +23,6 @@ export function isWebLink(url) {
     return false;
   }
 }
+
+/** The only browser permission the app's own page gets: writing to the clipboard, for the copy buttons. */
+export const isAllowedPermission = (permission, url, port) => permission === "clipboard-sanitized-write" && isAppUrl(url, port);
