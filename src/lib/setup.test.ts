@@ -90,6 +90,7 @@ describe("setupStatus", () => {
     ["years of experience", { experienceClaims: [{ area: "design", years: 5 }] }],
     ["a team size", { teamSizes: [4] }],
     ["the dash check", { flagDashes: true }],
+    ["a pay floor", { payFloor: 100000 }],
   ])("asks for the name when only %s is filled in", (_what, settings) => {
     expect(withSettings(settings)).toEqual({ level: "needs attention", reason: "Your name is missing." });
   });

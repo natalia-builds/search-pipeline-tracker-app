@@ -24,6 +24,7 @@ function fromChecks(checks: Check[], passed: string): SetupStatus {
 /** Whether any check of the person's own is switched on. */
 const hasChecks = (s: Settings): boolean =>
   s.flagDashes ||
+  s.payFloor > 0 ||
   s.teamSizes.length > 0 ||
   [...s.mustInclude, ...s.toneWords].some((w) => w.trim()) ||
   s.experienceClaims.some((c) => c.area.trim() && c.years > 0);
