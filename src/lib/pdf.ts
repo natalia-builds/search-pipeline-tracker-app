@@ -1,7 +1,7 @@
 // Builds a text-based PDF of the resume, so applicant tracking systems can read it.
 // jsPDF is loaded only when someone downloads a PDF, so the page itself stays small.
 import type { jsPDF as JsPDF } from "jspdf";
-import { BOLD_ITALIC, ITALIC, stripMarks, unesc } from "./markdown";
+import { BOLD_ITALIC, ITALIC, stripMarks, unesc, type PageStart } from "./markdown";
 
 export interface Fonts {
   regular: string;
@@ -10,7 +10,7 @@ export interface Fonts {
   boldItalic: string;
 }
 
-function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts | null, tight: boolean): JsPDF {
+function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts | null, tight: boolean): { doc: JsPDF; starts: PageStart[] } {
   const doc = new JsPDFClass({ unit: "pt", format: "letter" });
   let s = scale;
   let FACE = "helvetica";
@@ -37,6 +37,10 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
   const MUT: [number, number, number] = [102, 102, 102];
   const LINK: [number, number, number] = [17, 85, 204];
   let y = M;
+  // Where each page after the first starts: the line of the resume text being drawn when it was added.
+  const starts: PageStart[] = [];
+  let lineNo = -1;
+  let partway = false;
   const clean = (t: string) => unesc(t).replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1").replace(/[—–]/g, "-");
 
   type Run = { t: string; b: boolean; i: boolean; url: string | null };
@@ -71,6 +75,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
   const need = (h: number) => {
     if (y + h > H - M) {
       doc.addPage();
+      starts.push({ line: lineNo, partway });
       y = M;
     }
   };
@@ -112,7 +117,9 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
     });
     lines.forEach((ln, li) => {
       if (li) y += lh;
+      partway = li > 0;
       need(lh);
+      partway = false;
       let cx = x;
       let seg = "";
       let segB: boolean | null = null;
@@ -155,6 +162,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
 
   let first = true;
   for (const raw of md.replace(/\r/g, "").split("\n")) {
+    lineNo++;
     const line = raw.trimEnd();
     if (!line.trim()) continue;
     let m: RegExpMatchArray | null;
@@ -229,7 +237,7 @@ function build(JsPDFClass: typeof JsPDF, md: string, scale: number, fonts: Fonts
     rich(runs(line), M, 10 * s, 13 * s);
     y += 1;
   }
-  return doc;
+  return { doc, starts };
 }
 
 let fontCache: Fonts | null | undefined;
@@ -256,26 +264,42 @@ async function loadFonts(base: string): Promise<Fonts | null> {
   return fontCache;
 }
 
-export interface PdfResult {
-  blob: Blob;
+export interface PdfPages {
   pages: number;
   /** False when a page limit was set but the resume didn't fit within it at a readable size. */
   fit: boolean;
+  /** Where each page after the first starts. */
+  starts: PageStart[];
+}
+export interface PdfResult extends PdfPages {
+  blob: Blob;
 }
 
 /**
- * Builds the PDF. With a page limit (1 or more), it shrinks the text a little at a time to fit,
+ * Lays out the PDF. With a page limit (1 or more), it shrinks the text a little at a time to fit,
  * never below 84% size, then tries tighter spacing. A limit of 0 means no limit.
  */
-export async function makeResumePdf(md: string, pageLimit: number, base: string): Promise<PdfResult> {
+async function layOut(md: string, pageLimit: number, base: string): Promise<PdfPages & { doc: JsPDF }> {
   const [{ jsPDF }, fonts] = await Promise.all([import("jspdf"), loadFonts(base)]);
-  const done = (doc: JsPDF, fit: boolean): PdfResult => ({ blob: doc.output("blob"), pages: doc.getNumberOfPages(), fit });
+  const done = ({ doc, starts }: ReturnType<typeof build>, fit: boolean) => ({ doc, pages: doc.getNumberOfPages(), fit, starts });
   const full = build(jsPDF, md, 1, fonts, false);
-  if (pageLimit < 1 || full.getNumberOfPages() <= pageLimit) return done(full, true);
+  if (pageLimit < 1 || full.doc.getNumberOfPages() <= pageLimit) return done(full, true);
   for (const tight of [false, true])
     for (let s = 1; s >= 0.84; s = Math.round((s - 0.02) * 100) / 100) {
-      const doc = build(jsPDF, md, s, fonts, tight);
-      if (doc.getNumberOfPages() <= pageLimit) return done(doc, true);
+      const out = build(jsPDF, md, s, fonts, tight);
+      if (out.doc.getNumberOfPages() <= pageLimit) return done(out, true);
     }
   return done(full, false);
+}
+
+/** Builds the PDF file, for a download. */
+export async function makeResumePdf(md: string, pageLimit: number, base: string): Promise<PdfResult> {
+  const { doc, ...pages } = await layOut(md, pageLimit, base);
+  return { blob: doc.output("blob"), ...pages };
+}
+
+/** Works out the pages the download would have, without making the file. */
+export async function resumePages(md: string, pageLimit: number, base: string): Promise<PdfPages> {
+  const { pages, fit, starts } = await layOut(md, pageLimit, base);
+  return { pages, fit, starts };
 }
