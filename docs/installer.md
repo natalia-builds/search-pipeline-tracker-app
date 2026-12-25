@@ -37,7 +37,7 @@ Source: Apple, [Open a Mac app from an unknown developer](https://support.apple.
 
 Pushing a version tag starts [`.github/workflows/release.yml`](../.github/workflows/release.yml). It builds on a Mac, a Windows and a Linux computer that GitHub provides, and publishes the results as a GitHub release.
 
-1. **Bump `version` in `package.json`** and merge that in a pull request. The installer's file name and version come from `package.json`, not from the tag, and the workflow does not check that the two match.
+1. **Add the version's notes to `src/lib/news.ts`, then bump `version` in `package.json`,** and merge both in a pull request. The app shows the notes in Settings and after an update, and a test fails if the version has none. The installer's file name and version come from `package.json`, not from the tag, and the workflow does not check that the two match.
 2. **Tag the merged commit and push the tag:**
    ```bash
    git tag v1.0.0
