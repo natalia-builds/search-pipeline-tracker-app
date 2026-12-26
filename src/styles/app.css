@@ -164,6 +164,9 @@ textarea#ed { width: 100%; min-height: 60vh; resize: vertical; padding: 14px; bo
 .namebar label { max-width: 280px; }
 .savebar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto; gap: 8px; align-items: end; }
 .savebar.three { grid-template-columns: minmax(0, 1fr) auto; }
+.savebtns { min-height: 40px; }
+.savebtns [data-act="savev"] { flex: 1 0 auto; }
+#discardSlot:empty { display: none; }
 .savebar label, .namebar label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 @media (max-width: 700px) { .savebar, .savebar.three { grid-template-columns: minmax(0, 1fr); } .namebar label { max-width: none; } }
 /* The draft preview or the formatting help, beside the resume editor. Below 981px everything stacks, as .cols already does. */

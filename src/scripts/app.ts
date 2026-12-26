@@ -81,6 +81,7 @@ const S = {
   tab: ((pref.get("tab") as ResumeTab) || "preview") as ResumeTab,
   view: null as string | null,
   tidyUndo: null as string | null,
+  discarded: null as string | null,
   cmpA: null as string | null,
   cmpB: null as string | null,
   filter: pref.get("filter") || "Active",
@@ -232,6 +233,16 @@ function resumeSaveReason(blocker: SaveBlocker, cur: { label: string } | null): 
   if (blocker === "unchanged") return `No changes since ${cur ? cur.label : "the current version"}. Change the text to save a new version.`;
   return "";
 }
+/** The line under "Save version": why it is off, or else that the draft isn't saved. */
+function resumeSaveHint(text: string, cur: { label: string; content: string } | null): string {
+  const reason = resumeSaveReason(resumeSaveBlocker(text, cur ? cur.content : null), cur);
+  return reason || (cur ? `Unsaved draft based on ${cur.label}. It stays on this computer until you save or discard it.` : "");
+}
+/** "Discard draft" while the text differs from the current version, or a way back just after discarding. */
+function discardButton(text: string, cur: { content: string } | null): string {
+  if (cur && text !== cur.content) return '<button class="btn" data-act="discard">Discard draft</button>';
+  return S.discarded != null ? '<button class="btn" data-act="undiscard">Undo discard</button>' : "";
+}
 function headlineSaveReason(blocker: SaveBlocker, cur: { label: string } | null): string {
   if (blocker === "empty") return "Add your headline to save a version.";
   if (blocker === "unchanged") return `Same as ${cur ? cur.label : "the current headline"}. Change the text to save a new version.`;
@@ -249,6 +260,10 @@ function setSaveButton(buttonSelector: string, hintId: string, reason: string) {
 function updateResumeSave(text: string) {
   const cur = current();
   setSaveButton('[data-act="savev"]', "vSaveHint", resumeSaveReason(resumeSaveBlocker(text, cur ? cur.content : null), cur));
+  const hint = document.getElementById("vSaveHint");
+  if (hint) hint.textContent = resumeSaveHint(text, cur);
+  const slot = document.getElementById("discardSlot");
+  if (slot) slot.innerHTML = discardButton(text, cur);
 }
 function updateHeadlineSave(rawText: string) {
   const cur = curHeadline();
@@ -531,7 +546,6 @@ function resumeHtml() {
     S.helpOpen ??= !text.trim();
     const panel = S.helpOpen || S.draftPreview;
     body = `<div class="cols${panel ? " previewing" : ""}"><div class="editor">
-        ${draft != null && cur && draft !== cur.content ? `<div class="banner"><span>Unsaved draft based on ${esc(cur.label)}. Drafts stay in this browser until you save a version.</span><button class="btn small" data-act="discard">Discard draft</button></div>` : ""}
         <label for="ed" class="field-label">Resume text</label>
         <p class="hint" id="edHint">In the editor, the Tab key types a tab. To leave the editor, press Esc and then Tab, or press Shift+Tab.</p>
         <div class="bar"><button class="btn small" data-act="tidy" aria-describedby="tidyHint">Tidy pasted text</button>${S.tidyUndo != null ? '<button class="btn small" data-act="untidy">Undo tidy</button>' : ""}<span class="spacer"></span>${panelButton("formathelp", S.helpOpen, "formatting help")}${panelButton("draftpreview", previewOn(), "draft preview")}</div>
@@ -544,9 +558,9 @@ function resumeHtml() {
         <div class="savebar">
           <label>What changed?<input class="f" id="vNote" placeholder="e.g. Led with payments results"></label>
           <label>Tailored for<select class="f" id="vApp"><option value="">Not tied to an application</option>${openApps.map((a) => `<option value="${esc(a.id)}">${esc(a.company)} - ${esc(a.role)}</option>`).join("")}</select></label>
-          <button class="btn primary" data-act="savev" aria-describedby="vSaveHint"${saveReason ? ' aria-disabled="true"' : ""}>Save version</button>
+          <div class="bar savebtns"><button class="btn primary" data-act="savev" aria-describedby="vSaveHint"${saveReason ? ' aria-disabled="true"' : ""}>Save version</button><span id="discardSlot">${discardButton(text, cur)}</span></div>
         </div>
-        <p class="hint save-hint" id="vSaveHint">${esc(saveReason)}</p>
+        <p class="hint save-hint" id="vSaveHint">${esc(resumeSaveHint(text, cur))}</p>
       </div>
       <div class="panel-col" id="panelCol"${panel ? "" : " hidden"}>
         ${formatHelpHtml()}
@@ -1197,6 +1211,7 @@ function handleAction(el: HTMLElement) {
       const v = vById(id);
       if (!v) return;
       pref.set(DRAFT, v.content);
+      S.discarded = null;
       S.tab = "edit";
       return render("#ed");
     }
@@ -1206,6 +1221,7 @@ function handleAction(el: HTMLElement) {
       const r = tidyPasted(before);
       if (r.text === before) return announce("Nothing to tidy.");
       S.tidyUndo = before;
+      S.discarded = null;
       pref.set(DRAFT, r.text);
       render('[data-act="tidy"]');
       const parts: string[] = [];
@@ -1262,8 +1278,19 @@ function handleAction(el: HTMLElement) {
       $("#ed")!.focus();
       return;
     case "discard":
+      S.discarded = pref.get(DRAFT);
+      S.tidyUndo = null;
       pref.del(DRAFT);
-      return render("#ed");
+      render('[data-act="undiscard"]');
+      return announce("Draft discarded. Undo discard brings it back.");
+    case "undiscard":
+      if (S.discarded != null) {
+        pref.set(DRAFT, S.discarded);
+        S.discarded = null;
+        render('[data-act="discard"]');
+        announce("Your draft is back.");
+      }
+      return;
     case "savev":
       return saveVersion();
     case "copyai":
@@ -1450,6 +1477,7 @@ function handleAction(el: HTMLElement) {
       commit((l) => Object.assign(l, emptyLibrary()), "All your data was deleted.");
       pref.del(DRAFT);
       pref.del(HL_DRAFT);
+      S.discarded = null;
       return render("#work h2");
   }
 }
@@ -1580,6 +1608,7 @@ document.addEventListener("input", (e) => {
       S.tidyUndo = null;
       $('[data-act="untidy"]')?.remove();
     }
+    S.discarded = null;
     pref.set(DRAFT, t.value);
     updateResumeSave(t.value);
     window.clearTimeout(sideTimer);
