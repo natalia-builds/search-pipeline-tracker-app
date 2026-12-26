@@ -12,7 +12,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.2.0",
     changes: [
-      { title: "See your draft as you type", text: "A preview sits beside the editor, with the page count and where each page of the PDF starts." },
+      { title: "See your draft as you type", text: "A preview sits beside the editor, with the page count and where each page of the PDF starts. Discard draft is beside Save version, and you can undo it." },
       { title: "Formatting help beside the editor", text: "It has an example you can copy or download as a PDF, and instructions to paste into an AI tool. This app sends nothing." },
       { title: "Better-looking resumes", text: "Job titles are bold, companies can have dates on the right, one company can have several roles, and italics work." },
       { title: "Easier pasting", text: "Tidy pasted text cleans up text from a PDF, and a check points out dates that won't line up." },

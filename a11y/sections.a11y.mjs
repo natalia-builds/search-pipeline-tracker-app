@@ -95,6 +95,41 @@ for (const [setup, viewport, colorScheme] of setups) {
   test.describe(setup, () => {
     test.use({ viewport, colorScheme });
 
+    test("Discard draft appears while typing, and can be undone", async ({ page }) => {
+      await page.goto(`${url}/#resume`);
+      await page.locator('.tab[data-tab="edit"]').click();
+      const editor = page.locator("#ed");
+      const discard = page.getByRole("button", { name: "Discard draft" });
+      const undo = page.getByRole("button", { name: "Undo discard" });
+      const saved = await editor.inputValue();
+      await expect(discard).toHaveCount(0);
+
+      await editor.press("End");
+      await editor.pressSequentially(" extra");
+      const draft = await editor.inputValue();
+      expect(draft).not.toBe(saved);
+      await expect(discard).toBeVisible();
+      await expect(editor).toBeFocused();
+      await expect(page.locator("#vSaveHint")).toContainText("Unsaved draft based on");
+      await expectNoAxeViolations(page, `Edit with an unsaved draft, ${setup}`);
+
+      await discard.press("Enter");
+      await expect(editor).toHaveValue(saved);
+      await expect(undo).toBeFocused();
+      await expect(page.locator("#status")).toContainText("Draft discarded");
+      await undo.press("Enter");
+      await expect(editor).toHaveValue(draft);
+      await expect(discard).toBeFocused();
+
+      await discard.press("Enter");
+      await editor.press("End");
+      await editor.pressSequentially("x");
+      await expect(undo).toHaveCount(0);
+      await editor.press("Backspace");
+      await expect(editor).toHaveValue(saved);
+      await expect(discard).toHaveCount(0);
+    });
+
     for (const [hash, heading] of sections) {
       test(`${heading} has no axe violations`, async ({ page }) => {
         await page.goto(`${url}/#${hash}`);
