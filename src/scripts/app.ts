@@ -11,7 +11,7 @@ import { setupStatus, type SetupLevel, type SetupSection } from "../lib/setup";
 import { tidyPasted } from "../lib/tidy";
 import { openServerStore } from "../lib/serverStore";
 import { isStalePageError, STALE_PAGE_MESSAGE } from "../lib/stale";
-import { headlineSaveBlocker, normalizeHeadline, resumeSaveBlocker, type SaveBlocker } from "../lib/saveRules";
+import { draftAtRisk, headlineDraftAtRisk, headlineSaveBlocker, normalizeHeadline, resumeSaveBlocker, type SaveBlocker } from "../lib/saveRules";
 import { isNameTaken, nextVersionName } from "../lib/versionNames";
 import { backupFilename, exportBackup, loadLibrary, parseBackup, saveLibrary, STORAGE_KEY, type KeyValueStore } from "../lib/storage";
 import { BONUS_OPTIONS, emptyLibrary, isActive, MAX_PAGE_LIMIT, STATUSES, type Application, type Contact, type Library, type Settings } from "../lib/types";
@@ -82,6 +82,8 @@ const S = {
   view: null as string | null,
   tidyUndo: null as string | null,
   discarded: null as string | null,
+  askEdit: null as string | null,
+  askEditH: null as string | null,
   cmpA: null as string | null,
   cmpB: null as string | null,
   filter: pref.get("filter") || "Active",
@@ -502,6 +504,17 @@ function welcomeHtml() {
   </div>`;
 }
 
+const resumeDraftAtRisk = () => draftAtRisk(pref.get(DRAFT), versions().map((v) => v.content));
+const hlDraftAtRisk = () => headlineDraftAtRisk(pref.get(HL_DRAFT), hlSorted().map((h) => h.text));
+
+/** "Edit from this", or the question that replaces it when that would lose an unsaved draft. */
+function editFromControl(act: "toedit" | "hledit", item: { id: string; label: string }, label: string, size = " small"): string {
+  const id = esc(item.id);
+  const asking = act === "toedit" ? S.askEdit === item.id && resumeDraftAtRisk() : S.askEditH === item.id && hlDraftAtRisk();
+  if (!asking) return `<button class="btn${size}" data-act="${act}" data-id="${id}">${label}</button>`;
+  return `<span class="hint" id="askEditHint">You have an unsaved draft. Editing from ${esc(item.label)} replaces it.</span><button class="btn${size} danger" data-act="${act}yes" data-id="${id}" aria-describedby="askEditHint">Replace my draft</button><button class="btn${size}" data-act="${act}no" data-id="${id}" aria-describedby="askEditHint">Keep my draft</button>`;
+}
+
 function delVControl(vid: string, curId: string) {
   const v = vById(vid)!;
   if (vid === curId) return `<span class="hint">The current version can't be deleted</span>`;
@@ -533,7 +546,7 @@ function resumeHtml() {
     body = `${old ? `<div class="banner"><span>Viewing ${esc(v.label)} from ${fmtDate(v.createdAt)}. The current version is ${esc(cur.label)}.</span><span class="bar"><button class="btn small" data-act="setcur" data-id="${esc(v.id)}">Make ${esc(v.label)} current</button><button class="btn small" data-act="viewcur">Back to current</button></span></div>` : ""}
       <div class="bar"><button class="btn primary" data-act="pdf" data-id="${esc(v.id)}">Download PDF</button>
         <label class="inline-select">Page limit <select class="f" id="pageLimit">${pageLimitOptions()}</select></label>
-        <button class="btn" data-act="copy" data-id="${esc(v.id)}">Copy as plain text</button><button class="btn" data-act="toedit" data-id="${esc(v.id)}">Edit from this version</button></div>
+        <button class="btn" data-act="copy" data-id="${esc(v.id)}">Copy as plain text</button>${editFromControl("toedit", v, "Edit from this version", "")}</div>
       <div class="bar">${v.note ? `<span class="hint">${esc(v.label)}: ${esc(v.note)}</span>` : ""}${sentTo(v.id)}</div>
       <p class="hint" id="pageCount" role="status">${esc(pageCountText(v.content))}</p>
       <div class="cols"><article class="sheet" id="previewSheet" aria-label="Resume ${esc(v.label)}">${renderMarkdown(v.content, pagesFor(v.content)?.pages?.starts)}</article>${sideHtml(v.content)}</div>`;
@@ -581,7 +594,7 @@ function resumeHtml() {
         <div><span class="hdate">${fmtDate(v.createdAt)}</span> ${v.id === cur.id ? '<span class="pill">current</span>' : ""}<p class="hnote">${esc(v.note || "No note")}</p>${sentTo(v.id)}</div>
         <div class="bar"><button class="btn small" data-act="view" data-id="${esc(v.id)}">Preview ${esc(v.label)}</button>
         ${v.id !== cur.id ? `<button class="btn small" data-act="setcur" data-id="${esc(v.id)}">Make current</button><button class="btn small" data-act="cmpcur" data-id="${esc(v.id)}">Compare with current</button>` : ""}
-        <button class="btn small" data-act="toedit" data-id="${esc(v.id)}">Edit from this</button>${delVControl(v.id, cur.id)}</div></div>`,
+        ${editFromControl("toedit", v, "Edit from this")}${delVControl(v.id, cur.id)}</div></div>`,
       )
       .join("")}</div>`;
   } else if (cur) {
@@ -779,7 +792,7 @@ function headlineHtml() {
         <label>Why the change?<input class="f" id="hlNote" placeholder="e.g. Lead with payments for fintech roles"></label>
         <button class="btn primary" data-act="hlsave" aria-describedby="hlSaveHint"${saveReason ? ' aria-disabled="true"' : ""}>Save version</button></div>
       <p class="hint save-hint" id="hlSaveHint">${esc(saveReason)}</p>
-    </div><div id="hlSide" class="side">${checksCard(hlChecks(text))}</div></div>`;
+    </div><div id="hlSide" class="side">${checksCard(hlChecks(text), "Draft checks")}</div></div>`;
   }
   if (!cur) return head + editor + (S.hlEditing ? "" : `<div class="empty-state"><h3>No headline saved yet</h3><p>Paste your current LinkedIn headline as v1, then save a new version each time you change it.</p><button class="btn primary" data-act="hlnew">Add your headline</button></div>`);
   const s = lib.settings;
@@ -797,7 +810,7 @@ function headlineHtml() {
         <p class="hl-text">${esc(h.text)}</p>${h.note ? `<p class="hint">${esc(h.note)}</p>` : ""}</div>
       <div class="bar"><button class="btn small" data-act="hlcopy" data-id="${esc(h.id)}">Copy ${esc(h.label)}</button>
         ${h.id !== cur.id ? `<button class="btn small" data-act="hlsetcur" data-id="${esc(h.id)}">Make current</button><button class="btn small" data-act="hlcmp" data-id="${esc(h.id)}">Compare with current</button>` : ""}
-        <button class="btn small" data-act="hledit" data-id="${esc(h.id)}">Edit from this</button>${delHControl(h.id, cur.id)}</div></div>`,
+        ${editFromControl("hledit", h, "Edit from this")}${delHControl(h.id, cur.id)}</div></div>`,
       )
       .join("")}</div>`;
   let cmp = "";
@@ -1207,9 +1220,19 @@ function handleAction(el: HTMLElement) {
       S.cmpB = current()?.id || null;
       S.tab = "compare";
       return render(".tab[data-tab=compare]");
-    case "toedit": {
+    case "toeditno":
+      S.askEdit = null;
+      return render(`[data-act="toedit"][data-id="${CSS.escape(id)}"]`);
+    case "toedit":
+    case "toedityes": {
       const v = vById(id);
       if (!v) return;
+      if (a === "toedit" && resumeDraftAtRisk()) {
+        S.askEdit = v.id;
+        return render('[data-act="toeditno"]');
+      }
+      S.askEdit = null;
+      S.tidyUndo = null;
       pref.set(DRAFT, v.content);
       S.discarded = null;
       S.tab = "edit";
@@ -1399,9 +1422,18 @@ function handleAction(el: HTMLElement) {
     case "hlnew":
       S.hlEditing = !S.hlEditing;
       return render(S.hlEditing ? "#hlEd" : '[data-act="hlnew"]');
-    case "hledit": {
+    case "hleditno":
+      S.askEditH = null;
+      return render(`[data-act="hledit"][data-id="${CSS.escape(id)}"]`);
+    case "hledit":
+    case "hledityes": {
       const h = hlById(id);
       if (!h) return;
+      if (a === "hledit" && hlDraftAtRisk()) {
+        S.askEditH = h.id;
+        return render('[data-act="hleditno"]');
+      }
+      S.askEditH = null;
       pref.set(HL_DRAFT, h.text);
       S.hlEditing = true;
       render("#hlEd");
@@ -1593,7 +1625,7 @@ document.addEventListener("input", (e) => {
       c.classList.toggle("over", len > HEADLINE_MAX);
     }
     const side = $("#hlSide");
-    if (side) side.innerHTML = checksCard(hlChecks(t.value.trim()));
+    if (side) side.innerHTML = checksCard(hlChecks(t.value.trim()), "Draft checks");
     return;
   }
   if (t.id === "cSearch") {
