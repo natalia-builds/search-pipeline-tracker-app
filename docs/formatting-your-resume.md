@@ -4,7 +4,7 @@ The resume editor uses a few simple marks to know what's a heading, a bullet, or
 
 ## Getting your resume in
 
-**With an AI tool** (on `main`, not yet in a release): under **Show formatting help**, choose **Copy instructions for an AI tool**. It copies the formatting rules, an example, and a request to change only the formatting. Paste them into the AI tool you use and add your resume at the end. Copy its answer into the editor and check it against your original. If a date isn't on the right, choose **Tidy pasted text**. Your resume goes to that AI tool under its terms. The tracker itself sends nothing.
+**With an AI tool**: under **Show formatting help**, choose **Copy instructions for an AI tool**. It copies the formatting rules, an example, and a request to change only the formatting. Paste them into the AI tool you use and add your resume at the end. Copy its answer into the editor and check it against your original. If a date isn't on the right, choose **Tidy pasted text**. Your resume goes to that AI tool under its terms. The tracker itself sends nothing.
 
 **If your resume is in Google Docs,** choose **File → Download → Markdown (.md)**, open the downloaded file in a text editor, and paste everything into the tracker. Headings come across if your resume uses Google Docs heading styles. The tracker removes the extra backslashes that Google Docs adds. If your dates don't line up on the right, choose **Tidy pasted text**.
 
