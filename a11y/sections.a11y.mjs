@@ -244,6 +244,10 @@ for (const [setup, viewport, colorScheme] of setups) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       await expectNoAxeViolations(page, `Resume Edit tab with formatting help, ${setup}`);
 
+      // The ways to bring in a resume come before the table of marks.
+      const parts = await help.locator("p > strong:first-child, table.marks").evaluateAll((els) => els.map((el) => (el.tagName === "TABLE" ? "table of marks" : el.textContent)));
+      expect(parts.slice(0, 4)).toEqual(["With an AI tool:", "From Google Docs:", "From Word or a PDF:", "table of marks"]);
+
       const copyInstructions = page.getByRole("button", { name: "Copy instructions for an AI tool" });
       await copyInstructions.focus();
       await page.keyboard.press("Enter");

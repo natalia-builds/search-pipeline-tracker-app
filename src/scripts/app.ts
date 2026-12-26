@@ -452,18 +452,19 @@ function formatHelpHtml() {
     <h3 class="card-h">How to format your resume</h3>
     <div class="format-body">
       ${back}
+      <p><strong>With an AI tool:</strong> copy these instructions, paste them into the AI tool you use, and add your resume at the end. Copy its answer into the editor and check it against your original. If a date isn't on the right, choose <strong>Tidy pasted text</strong>.</p>
+      <div class="bar"><button class="btn small" data-act="copyai">Copy instructions for an AI tool</button></div>
+      <p>This app sends nothing. Your resume goes to the AI tool you paste it into, under that tool's terms.</p>
+      <p><strong>From Google Docs:</strong> choose File, then Download, then Markdown (.md). Open the downloaded file in a text editor and paste everything here. Headings come across if your resume uses Google Docs heading styles. If dates don't line up on the right, choose <strong>Tidy pasted text</strong>.</p>
+      <p><strong>From Word or a PDF:</strong> paste it in, then add the marks below, or use an AI tool as above. You only do this once; later versions start from the last one.</p>
       <p>A few simple marks tell the preview and the PDF what each line is. Your resume stays plain text, so applicant tracking systems can read the PDF.</p>
       <table class="marks"><caption class="sr-only">Formatting marks</caption>
         <thead><tr><th scope="col">To get</th><th scope="col">Type</th></tr></thead>
         <tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>
-      <p><strong>From Google Docs:</strong> choose File, then Download, then Markdown (.md). Open the downloaded file in a text editor and paste everything here. Headings come across if your resume uses Google Docs heading styles. If dates don't line up on the right, put a Tab between each job title and its dates.</p>
-      <p><strong>From Word or a PDF:</strong> paste it in, then add the marks above. You only do this once; later versions start from the last one.</p>
       <p class="example-h"><strong>Example</strong> (the space before each date is a Tab):</p>
       <pre class="example">${esc(FORMAT_EXAMPLE)}</pre>
       <div class="bar"><button class="btn small" data-act="copyexample">Copy example</button><button class="btn small" data-act="examplepdf">Download example as PDF</button></div>
-      <p><strong>With an AI tool:</strong> copy these instructions, paste them into the AI tool you use, and add your resume at the end. Copy its answer into the editor and check it against your original. If a date isn't on the right, choose <strong>Tidy pasted text</strong>.</p>
-      <p>This app sends nothing. Your resume goes to the AI tool you paste it into, under that tool's terms.</p>
-      <div class="bar"><button class="btn small" data-act="copyai">Copy instructions for an AI tool</button>${back}</div>
+      ${back}
     </div>
   </section>`;
 }
