@@ -87,13 +87,16 @@ describe("resume checks", () => {
   });
   it("warns about a line with spaces before its dates, naming it and counting the rest", () => {
     const s = settings({ toneWords: [], flagDashes: false });
-    const tail = "has spaces before its dates, not a Tab. Put a Tab before the dates so they line up on the right.";
+    const tail = "has no Tab before its dates. Put one there so they line up on the right, or choose Tidy pasted text.";
     const two = resumeChecks("Senior PM   2021 - Present\nPM   2019 - 2021", s)[0];
     expect(two.level).toBe("warn");
     expect(two.text).toBe(`"Senior PM 2021 - Present" ${tail} 1 more line like this.`);
     expect(resumeChecks("Senior PM   2021 - Present", s)[0].text).toBe(`"Senior PM 2021 - Present" ${tail}`);
     const three = resumeChecks("A   2021 - 2022\nB   2021 - 2022\nC   2021 - 2022", s)[0];
     expect(three.text.endsWith("2 more lines like this.")).toBe(true);
+  });
+  it.each(["Manager (Contract)04/18 - 09/22", "Manager (Contract) 04/18 - 09/22", "Manager2019 - 2021", "### Acme (Books)02/14 - Present"])("warns about dates with no Tab: %s", (line) => {
+    expect(resumeChecks(line, settings({ toneWords: [], flagDashes: false }))[0].level).toBe("warn");
   });
   it("shortens a long line named in the warning to 60 characters", () => {
     const long = `${"Very long job title ".repeat(6)}2019 - 2021`;
