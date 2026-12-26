@@ -98,18 +98,36 @@ The `cmp` line must print its message: it shows the method rebuilds the bundled 
 
 ### Retaking the README screenshot
 
-`docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of a sample resume. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS with Google Chrome.
+`docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of a sample resume. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS. It uses a temporary data folder, so it never touches real data.
 
-1. Start the app with an empty scratch data folder: `SPT_DATA_DIR=<empty folder> npm start`.
-2. Open it and choose **Software engineer** under **Try it with a sample resume**, so the server holds the sample.
-3. Capture it with headless Chrome and a throwaway profile:
+1. Run `npm run build`.
+2. Save this script in the project folder as `shot.mjs`:
 
-   ```bash
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1000,820 --user-data-dir=<scratch profile folder> --virtual-time-budget=8000 --screenshot=<scratch path>.png "http://localhost:4321/#resume"
+   ```js
+   import { chromium } from "@playwright/test";
+   import { startServer } from "./server/start.mjs";
+   import { mkdtempSync } from "node:fs";
+   import { tmpdir } from "node:os";
+   import { join } from "node:path";
+
+   const server = await startServer({ port: 0, dataDir: mkdtempSync(join(tmpdir(), "spt-shot-")), distDir: "dist" });
+   const browser = await chromium.launch();
+   const page = await browser.newPage({ viewport: { width: 1000, height: 820 }, colorScheme: "light" });
+   await page.goto(`http://127.0.0.1:${server.port}/`);
+   await page.getByRole("button", { name: "Software engineer" }).click();
+   await page.getByRole("button", { name: "Hide set-up reminders" }).click();
+   await page.waitForTimeout(500);
+   await page.goto(`http://127.0.0.1:${server.port}/#resume`);
+   await page.reload();
+   await page.waitForTimeout(1500);
+   await page.screenshot({ path: process.argv[2] });
+   await browser.close();
+   await server.close();
    ```
 
+3. Run `node --disable-warning=ExperimentalWarning shot.mjs docs/screenshot.png`, then delete `shot.mjs`.
 4. Check the image. It should show only made-up data.
-5. Copy it over `docs/screenshot.png`, and update the alt text in `README.md` with the tab counts and Size panel numbers read from the new image.
+5. Update the alt text in `README.md` with the tab counts, the checks and the Size panel numbers read from the new image.
 
 ### Checking for a fixed electron-builder
 
