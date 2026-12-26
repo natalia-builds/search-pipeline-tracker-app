@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { applicationFlags, headlineChecks, resumeChecks, topOfRange, untabbedDateLines } from "./checks";
 import { lineDiff, wordDiff } from "./diff";
 import { boldedMetrics, esc, plain, renderMarkdown, wordCount } from "./markdown";
-import { sampleLibrary, SAMPLES } from "./sample";
+import { SAMPLES } from "./sample";
+import { filledLibrary } from "./testLibrary";
 import { exportBackup, loadLibrary, normalize, parseBackup, saveLibrary, STORAGE_KEY, type KeyValueStore } from "./storage";
 import { defaultSettings, emptyLibrary, isActive, STATUSES, type Application, type Settings } from "./types";
 
@@ -203,18 +204,16 @@ describe("application flags", () => {
 });
 
 describe("sample list", () => {
-  it("has unique ids, engineer first, and sampleLibrary() is the engineer sample", () => {
+  it("has unique ids, engineer first", () => {
     const ids = SAMPLES.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids[0]).toBe("engineer");
     expect(ids).toContain("product");
     expect(SAMPLES.map((s) => s.id)).toEqual(["engineer", "product", "success"]);
-    const now = new Date("2026-03-01T12:00:00Z");
-    expect(sampleLibrary(now)).toEqual(SAMPLES[0].build(now));
   });
 });
 
-describe.each(SAMPLES)("sample dates follow the local calendar: $label", (sample) => {
+describe("made-up dates follow the local calendar", () => {
   // The app's today() is the local date. Late in the evening west of UTC the
   // UTC date is already tomorrow, so the samples must date by the local calendar too.
   it("still shows a next step as overdue at 10pm in Los Angeles", () => {
@@ -225,7 +224,7 @@ describe.each(SAMPLES)("sample dates follow the local calendar: $label", (sample
       expect(now.getTimezoneOffset()).toBeGreaterThan(0);
       const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       expect(localToday).toBe("2026-03-01");
-      const lib = sample.build(now);
+      const lib = filledLibrary(now);
       const flags = lib.applications.flatMap((a) => applicationFlags(a, lib.settings, localToday));
       expect(flags).toContain("Next step overdue");
     } finally {
@@ -254,15 +253,25 @@ describe.each(SAMPLES)("sample data: $label", (sample) => {
       expect(checks.filter((c) => c.level !== "ok")).toEqual([]);
     }
   });
-  it("has a headline that matches the current resume", () => {
-    const text = lib.headlines.find((h) => h.id === lib.currentHeadline)!.text;
-    expect(headlineChecks(text, lib.settings, { label: current.label, content: current.content }).filter((c) => c.level !== "ok")).toEqual([]);
+  it("fills in a resume and its checks, and nothing else", () => {
+    expect(current.content).toContain("# ");
+    expect([lib.applications, lib.contacts, lib.headlines]).toEqual([[], [], []]);
+    expect([lib.currentHeadline, lib.settings.location, lib.settings.payFloor]).toEqual([emptyLibrary().currentHeadline, emptyLibrary().settings.location, emptyLibrary().settings.payFloor]);
   });
   it("gives the comparison several kinds of change between v1 and v2", () => {
     const d = lineDiff(lib.versions[0].content, lib.versions[1].content);
     // Reworded lines (added and removed) plus one wholly new bullet.
     expect(d.add).toBeGreaterThan(d.del);
     expect(d.del).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the filled-in library the tests use", () => {
+  const lib = filledLibrary(new Date("2026-03-01T12:00:00Z"));
+  it("has a headline that matches the current resume", () => {
+    const current = lib.versions.find((v) => v.id === lib.currentVersion)!;
+    const text = lib.headlines.find((h) => h.id === lib.currentHeadline)!.text;
+    expect(headlineChecks(text, lib.settings, { label: current.label, content: current.content }).filter((c) => c.level !== "ok")).toEqual([]);
   });
   it("shows the pay, setup and overdue flags and keeps every stage valid", () => {
     const flags = lib.applications.flatMap((a) => applicationFlags(a, lib.settings, "2026-03-01"));
@@ -281,7 +290,7 @@ describe("storage and backups", () => {
   });
   it("saves and loads the same library", () => {
     const store = memoryStore();
-    const lib = sampleLibrary(new Date("2026-03-01T12:00:00Z"));
+    const lib = filledLibrary(new Date("2026-03-01T12:00:00Z"));
     expect(saveLibrary(store, lib)).toBeNull();
     expect(loadLibrary(store).library).toEqual(lib);
   });
@@ -302,7 +311,7 @@ describe("storage and backups", () => {
     expect(saveLibrary(full, emptyLibrary())).toMatch(/storage is full/);
   });
   it("round-trips a backup file", () => {
-    const lib = sampleLibrary(new Date("2026-03-01T12:00:00Z"));
+    const lib = filledLibrary(new Date("2026-03-01T12:00:00Z"));
     expect(parseBackup(exportBackup(lib))).toEqual(lib);
   });
   it("restores a backup that already has duplicate version names, unchanged", () => {
@@ -327,7 +336,7 @@ describe("storage and backups", () => {
   });
   it("keeps every application stage through a backup, and older backups still load", () => {
     const lib = emptyLibrary();
-    const template = sampleLibrary(new Date("2026-03-01T12:00:00Z")).applications[0];
+    const template = filledLibrary(new Date("2026-03-01T12:00:00Z")).applications[0];
     lib.applications = STATUSES.map((status, i) => ({ ...template, id: `a-${i}`, status }));
     expect(parseBackup(exportBackup(lib)).applications.map((a) => a.status)).toEqual([...STATUSES]);
     // A backup made before Rejected and Withdrawn existed only used the older stages.

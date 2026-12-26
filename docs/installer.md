@@ -85,7 +85,7 @@ The icon is a white page with three lines and a green check mark on a blue round
 On macOS 26.7, Apple Silicon, with the `.dmg` built by `npm run dist`:
 
 - The `.dmg` mounts, and the app copied out of it opens with one window showing the screens.
-- A sample chosen under **Try it with sample data** (for example **Software engineer**) saves (the server reported the data was stored), and **Download PDF** produces a real PDF.
+- A sample chosen under **Try it with sample data**, now labelled **Try it with a sample resume** (for example **Software engineer**) saves (the server reported the data was stored), and **Download PDF** produces a real PDF.
 - Closing the window quits the app. Opening it again shows the saved data.
 - Contents: the app archive holds only the screens (`dist/`), the server and the desktop shell, about 0.9 MB. Without the `!node_modules/**` rule in `electron-builder.yml`, it also packed about 13,000 files of build tools (94 MB) that the running app never uses.
 

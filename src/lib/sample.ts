@@ -11,8 +11,10 @@
 //   "4 direct reports" matches the team size, and "Brightline Payments" is the required phrase.
 // - Customer success (Riley Novak): "8+ years in customer success" matches the experience claim,
 //   "3 direct reports" matches the team size, and "Fernbrook Software" is the required phrase.
-// All three also have a second version with several kinds of change for Compare, a pay below the pay
-// floor, a role that requires relocation and an overdue next step, to show those flags.
+// All three also have a second version with several kinds of change for Compare.
+//
+// A sample is a resume and its checks, nothing else: applications, contacts and the headline stay
+// empty, so made-up entries never sit among real ones. testLibrary.ts fills them in for the tests.
 import { emptyLibrary, type Library } from "./types";
 
 export interface Sample {
@@ -81,7 +83,7 @@ const v2 = v1
 // The local calendar date `offset` days from `now`, as YYYY-MM-DD. It matches
 // today() in src/scripts/app.ts, which uses the local date, so a step dated
 // localDay(now, -1) is overdue at any time of day and in any time zone.
-function localDay(now: Date, offset: number): string {
+export function localDay(now: Date, offset: number): string {
   const d = new Date(now.getTime());
   d.setDate(d.getDate() + offset);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -95,29 +97,15 @@ export function engineerLibrary(now = new Date()): Library {
     name: "Jordan Rivera",
     toneWords: ["excited", "thrilled", "passionate", "energized"],
     flagDashes: true,
-    location: "Springfield",
     mustInclude: ["Meridian Cloud"],
     experienceClaims: [{ area: "distributed systems", years: 10 }],
     teamSizes: [5],
-    payFloor: 170000,
   };
   lib.versions = [
     { id: "v-1", n: 1, label: "v1", note: "First version", content: v1, createdAt: day(-30) + "T12:00:00.000Z" },
     { id: "v-2", n: 2, label: "v2", note: "Led with reliability results", content: v2, createdAt: day(-12) + "T12:00:00.000Z" },
   ];
   lib.currentVersion = "v-2";
-  const base = { setup: "Remote", bonus: "Unknown", contact: "", url: "", notes: "", createdAt: day(-20), updatedAt: day(-2) };
-  lib.applications = [
-    { ...base, id: "a-1", company: "Northwind Finance", role: "Staff Software Engineer", status: "Interviewing", appliedOn: day(-20), versionId: "v-1", base: "$185K - $220K", nextStep: "System design interview", nextDate: day(3), bonus: "Mentioned" },
-    { ...base, id: "a-2", company: "Tidewater Labs", role: "Senior Backend Engineer", status: "Applied", appliedOn: day(-10), versionId: "v-2", base: "$150K - $165K", nextStep: "", nextDate: "", setup: "Requires relocation" },
-    { ...base, id: "a-3", company: "Cobalt Co", role: "Engineering Manager, Platform", status: "Interested", appliedOn: "", versionId: "", base: "", nextStep: "Ask Sam for an intro", nextDate: day(-1) },
-    { ...base, id: "a-4", company: "Granite Works", role: "Senior Site Reliability Engineer", status: "Offer", appliedOn: day(-18), versionId: "v-2", base: "$190K - $215K", nextStep: "Reply to the offer", nextDate: day(4), bonus: "Mentioned" },
-  ];
-  lib.contacts = [
-    { id: "c-1", name: "Sam Okafor", company: "Cobalt Co", title: "Director of Engineering", relationship: "Former colleague", reach: "sam@example.com", followUp: day(5), notes: "Offered to pass my resume along.", shares: [{ id: "s-1", versionId: "v-1", date: day(-25), note: "After coffee" }], createdAt: day(-25), updatedAt: day(-25) },
-  ];
-  lib.headlines = [{ id: "h-1", n: 1, label: "v1", text: "Senior Software Engineer | Distributed systems and platform reliability | 99.99% availability for a payments API", note: "First headline", createdAt: day(-12) + "T12:00:00.000Z" }];
-  lib.currentHeadline = "h-1";
   return lib;
 }
 
@@ -176,29 +164,15 @@ export function productLibrary(now = new Date()): Library {
     name: "Morgan Ellis",
     toneWords: ["excited", "thrilled", "passionate", "energized"],
     flagDashes: true,
-    location: "Riverton",
     mustInclude: ["Brightline Payments"],
     experienceClaims: [{ area: "product", years: 9 }],
     teamSizes: [4],
-    payFloor: 150000,
   };
   lib.versions = [
     { id: "v-1", n: 1, label: "v1", note: "First version", content: productV1, createdAt: day(-30) + "T12:00:00.000Z" },
     { id: "v-2", n: 2, label: "v2", note: "Led with payments results", content: productV2, createdAt: day(-12) + "T12:00:00.000Z" },
   ];
   lib.currentVersion = "v-2";
-  const base = { setup: "Remote", bonus: "Unknown", contact: "", url: "", notes: "", createdAt: day(-20), updatedAt: day(-2) };
-  lib.applications = [
-    { ...base, id: "a-1", company: "Northwind Finance", role: "Group Product Manager", status: "Interviewing", appliedOn: day(-20), versionId: "v-1", base: "$175K - $200K", nextStep: "Product sense interview", nextDate: day(3), bonus: "Mentioned" },
-    { ...base, id: "a-2", company: "Tidewater Labs", role: "Senior Product Manager", status: "Applied", appliedOn: day(-10), versionId: "v-2", base: "$130K - $145K", nextStep: "", nextDate: "", setup: "Requires relocation" },
-    { ...base, id: "a-3", company: "Cobalt Co", role: "Product Lead, Payments", status: "Interested", appliedOn: "", versionId: "", base: "", nextStep: "Ask Priya for an intro", nextDate: day(-1) },
-    { ...base, id: "a-4", company: "Granite Works", role: "Senior Product Manager", status: "Offer", appliedOn: day(-18), versionId: "v-2", base: "$165K - $185K", nextStep: "Reply to the offer", nextDate: day(4), bonus: "Mentioned" },
-  ];
-  lib.contacts = [
-    { id: "c-1", name: "Priya Nair", company: "Cobalt Co", title: "VP of Product", relationship: "Former colleague", reach: "priya@example.com", followUp: day(5), notes: "Offered to pass my resume along.", shares: [{ id: "s-1", versionId: "v-1", date: day(-25), note: "After coffee" }], createdAt: day(-25), updatedAt: day(-25) },
-  ];
-  lib.headlines = [{ id: "h-1", n: 1, label: "v1", text: "Senior Product Manager | Payments and invoicing for small businesses | Brightline Payments", note: "First headline", createdAt: day(-12) + "T12:00:00.000Z" }];
-  lib.currentHeadline = "h-1";
   return lib;
 }
 
@@ -257,29 +231,15 @@ export function successLibrary(now = new Date()): Library {
     name: "Riley Novak",
     toneWords: ["excited", "thrilled", "passionate", "energized"],
     flagDashes: true,
-    location: "Lakeside",
     mustInclude: ["Fernbrook Software"],
     experienceClaims: [{ area: "customer success", years: 8 }],
     teamSizes: [3],
-    payFloor: 140000,
   };
   lib.versions = [
     { id: "v-1", n: 1, label: "v1", note: "First version", content: customerV1, createdAt: day(-30) + "T12:00:00.000Z" },
     { id: "v-2", n: 2, label: "v2", note: "Led with retention results", content: customerV2, createdAt: day(-12) + "T12:00:00.000Z" },
   ];
   lib.currentVersion = "v-2";
-  const base = { setup: "Remote", bonus: "Unknown", contact: "", url: "", notes: "", createdAt: day(-20), updatedAt: day(-2) };
-  lib.applications = [
-    { ...base, id: "a-1", company: "Northwind Finance", role: "Customer Success Lead", status: "Interviewing", appliedOn: day(-20), versionId: "v-1", base: "$150K - $175K", nextStep: "Panel with the VP of Customer Success", nextDate: day(3), bonus: "Mentioned" },
-    { ...base, id: "a-2", company: "Tidewater Labs", role: "Senior Customer Success Manager", status: "Applied", appliedOn: day(-10), versionId: "v-2", base: "$115K - $130K", nextStep: "", nextDate: "", setup: "Requires relocation" },
-    { ...base, id: "a-3", company: "Cobalt Co", role: "Director of Customer Success", status: "Interested", appliedOn: "", versionId: "", base: "", nextStep: "Ask Dana for an intro", nextDate: day(-1) },
-    { ...base, id: "a-4", company: "Granite Works", role: "Customer Success Manager, Enterprise", status: "Offer", appliedOn: day(-18), versionId: "v-2", base: "$145K - $165K", nextStep: "Reply to the offer", nextDate: day(4), bonus: "Mentioned" },
-  ];
-  lib.contacts = [
-    { id: "c-1", name: "Dana Whitfield", company: "Cobalt Co", title: "VP of Customer Success", relationship: "Former colleague", reach: "dana@example.com", followUp: day(5), notes: "Offered to pass my resume along.", shares: [{ id: "s-1", versionId: "v-1", date: day(-25), note: "After coffee" }], createdAt: day(-25), updatedAt: day(-25) },
-  ];
-  lib.headlines = [{ id: "h-1", n: 1, label: "v1", text: "Senior Customer Success Manager | Retention and renewals for B2B software | 118% net revenue retention", note: "First headline", createdAt: day(-12) + "T12:00:00.000Z" }];
-  lib.currentHeadline = "h-1";
   return lib;
 }
 
@@ -288,8 +248,3 @@ export const SAMPLES: Sample[] = [
   { id: "product", label: "Product manager", role: "product manager", build: productLibrary },
   { id: "success", label: "Customer success", role: "customer success manager", build: successLibrary },
 ];
-
-// The sample the app loads today: the engineer.
-export function sampleLibrary(now = new Date()): Library {
-  return engineerLibrary(now);
-}

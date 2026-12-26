@@ -6,7 +6,7 @@ Use the production build (the `preview:a11y` script serves one), not only the de
 
 ## 1. Automated scan
 
-`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, on Resume's Edit tab with its draft preview (also with page breaks in it) and with the formatting help, and on Resume's Preview tab with page breaks (an invented resume several pages long), with sample data, at desktop and 375px widths, in light and dark mode. It also scans, starting from an empty library, the getting-started list with the set-up markers beside the section names, and Settings with its set-up reminders button and those markers. It scans the note that says the app was updated, on Resume's Preview and Edit tabs, and Settings with its "What's new" panel, with "Earlier versions" open when the version has earlier ones. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
+`npm run test:a11y` runs this scan automatically on the opening view of each of the five sections, on Resume's Edit tab with its draft preview (also with page breaks in it) and with the formatting help, and on Resume's Preview tab with page breaks (an invented resume several pages long), with a sample resume and made-up test entries in Applications, Contacts and LinkedIn headline (`src/lib/testLibrary.ts`), at desktop and 375px widths, in light and dark mode. It also scans, starting from an empty library, the getting-started list with the set-up markers beside the section names, and Settings with its set-up reminders button and those markers. It scans the note that says the app was updated, on Resume's Preview and Edit tabs, and Settings with its "What's new" panel, with "Earlier versions" open when the version has earlier ones. Build first (`npm run build`), and install the browser it drives once with `npx playwright install chromium`. CI runs it on the "Test (ubuntu-latest, Node 24)" job. Any violation fails it, and "needs review" items are listed in its output without failing it.
 
 ```bash
 npm run build
@@ -21,7 +21,7 @@ npm run preview:a11y   # builds the app and serves it, with axe at /axe.min.js
 
 The preview saves to a new temporary data folder that is deleted when it stops, so it never reads or changes `data/tracker.sqlite`. It listens on port 4400, so it can run beside `npm start` (port 4321). Stop it with Ctrl+C, which also removes the copy of axe from `dist/`.
 
-The app is one page with five sections. Open <http://localhost:4400>, open Resume and choose "Software engineer" under "Try it with sample data:", then open each section in turn (Resume, Applications, Contacts, LinkedIn headline, Settings and backup). Run this in the browser console, or with the browser's JavaScript tool, on each section in light and then dark mode:
+The app is one page with five sections. Open <http://localhost:4400>, open Resume and choose "Software engineer" under "Try it with a sample resume:". The sample leaves Applications, Contacts and LinkedIn headline empty, so type in an entry in each before scanning them. Then open each section in turn (Resume, Applications, Contacts, LinkedIn headline, Settings and backup). Run this in the browser console, or with the browser's JavaScript tool, on each section in light and then dark mode:
 
 ```js
 await new Promise((resolve, reject) => {

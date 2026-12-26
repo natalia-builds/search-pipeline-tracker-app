@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HEADLINE_MAX } from "./checks";
 import { SAMPLES } from "./sample";
 import { setupStatus } from "./setup";
+import { filledLibrary } from "./testLibrary";
 import { emptyLibrary, type Library, type Settings } from "./types";
 
 const at = "2026-01-05T12:00:00.000Z";
@@ -34,9 +35,12 @@ describe("setupStatus", () => {
     });
   });
 
-  it.each(SAMPLES.map((s) => [s.id, s] as const))("says every section is done in the %s sample", (_id, sample) => {
-    const status = setupStatus(sample.build());
-    expect(Object.entries(status).filter(([, s]) => s.level !== "done")).toEqual([]);
+  it("says every section is done when all are filled in", () => {
+    expect(Object.values(setupStatus(filledLibrary())).filter((s) => s.level !== "done")).toEqual([]);
+  });
+  it.each(SAMPLES.map((s) => [s.id, s] as const))("says the resume and settings are done in the %s sample, and the rest not started", (_id, sample) => {
+    const levels = Object.fromEntries(Object.entries(setupStatus(sample.build())).map(([id, s]) => [id, s.level]));
+    expect(levels).toEqual({ resume: "done", settings: "done", apps: "not started", contacts: "not started", headline: "not started" });
   });
 
   it("says a resume that passes its checks is done", () => {
@@ -99,7 +103,7 @@ describe("setupStatus", () => {
   });
 
   it("counts applications and contacts", () => {
-    const lib = SAMPLES[0].build();
+    const lib = filledLibrary();
     lib.applications = lib.applications.slice(0, 1);
     expect(setupStatus(lib).apps).toEqual({ level: "done", reason: "1 application added." });
     expect(setupStatus(lib).contacts.level).toBe("done");

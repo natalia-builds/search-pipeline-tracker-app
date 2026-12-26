@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startServer } from "../server/start.mjs";
+import { filledLibrary } from "../src/lib/testLibrary.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const distDir = join(root, "dist");
@@ -41,7 +42,7 @@ let dataDir;
 let close;
 let url;
 
-// Start the app on an empty scratch folder and load the sample data once.
+// Start the app on an empty scratch folder and load the sample resume, then fill in every section once.
 test.beforeAll(async ({ browser }) => {
   if (!existsSync(join(distDir, "index.html"))) {
     throw new Error("dist/index.html is missing. Run `npm run build` first.");
@@ -55,9 +56,15 @@ test.beforeAll(async ({ browser }) => {
   await page.goto(`${url}/`);
   // The app saves in the background, so wait for the save too, not only the message.
   const saved = page.waitForResponse((r) => r.url().endsWith("/api/library") && r.request().method() === "PUT");
-  await page.getByRole("group", { name: "Try it with sample data:" }).getByRole("button", { name: "Software engineer" }).click();
-  await expect(page.locator("#status")).toContainText("Loaded sample data");
+  await page.getByRole("group", { name: "Try it with a sample resume:" }).getByRole("button", { name: "Software engineer" }).click();
+  await expect(page.locator("#status")).toContainText("Loaded a sample resume");
   expect((await saved).ok()).toBe(true);
+  // The sample leaves these empty, so the scans of the other sections need the tests' own entries.
+  for (const id of ["apps", "contacts", "headline"]) await expect(page.locator(`#nav [data-section="${id}"]`)).toContainText("not started");
+  const headers = { "X-SPT": "1" };
+  const { rev } = await (await page.request.get(`${url}/api/library`, { headers })).json();
+  const filled = await page.request.put(`${url}/api/library`, { headers, data: { baseRev: rev, library: filledLibrary() } });
+  expect(filled.ok()).toBe(true);
   await page.close();
 });
 
