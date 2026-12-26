@@ -2,6 +2,16 @@
 
 The resume editor uses a few simple marks to know what's a heading, a bullet, or a date. This keeps your resume as plain text, which is what makes the PDF readable by applicant tracking systems.
 
+## Getting your resume in
+
+**With an AI tool** (on `main`, not yet in a release): under **Show formatting help**, choose **Copy instructions for an AI tool**. It copies the formatting rules, an example, and a request to change only the formatting. Paste them into the AI tool you use and add your resume at the end. Copy its answer into the editor and check it against your original. If a date isn't on the right, choose **Tidy pasted text**. Your resume goes to that AI tool under its terms. The tracker itself sends nothing.
+
+**If your resume is in Google Docs,** choose **File → Download → Markdown (.md)**, open the downloaded file in a text editor, and paste everything into the tracker. Headings come across if your resume uses Google Docs heading styles. The tracker removes the extra backslashes that Google Docs adds. If your dates don't line up on the right, choose **Tidy pasted text**.
+
+**If your resume is in Word or a PDF,** paste it in, then add the marks below, or use an AI tool as above. Adding the marks usually takes a few minutes, and you only do it once. Then choose **Tidy pasted text** under the editor's hint: it turns bullets such as • into *, joins bullet lines the PDF split, and puts a Tab before dates. **Undo tidy** puts the text back.
+
+## The marks
+
 | To get | Type |
 | --- | --- |
 | Your name at the top | `# ` then your name, on the first line |
@@ -33,11 +43,3 @@ Product Manager	2019 - 2021
 ## Education
 State University	B.A. Economics
 ```
-
-## Getting your resume in
-
-**The quickest way in, if your resume is in Google Docs:** choose **File → Download → Markdown (.md)**, open the downloaded file in a text editor, and paste everything into the tracker. Headings come across if your resume uses Google Docs heading styles. The tracker removes the extra backslashes that Google Docs adds. If your dates don't line up on the right, put a Tab between each job title and its dates.
-
-**If your resume is in Word or a PDF,** paste it in, then add the marks above. It usually takes a few minutes, and you only do it once. Then choose **Tidy pasted text** under the editor's hint: it turns bullets such as • into *, joins bullet lines the PDF split, and puts a Tab before dates. **Undo tidy** puts the text back.
-
-**With an AI tool** (on `main`, not yet in a release): under **Show formatting help**, choose **Copy instructions for an AI tool**. It copies the formatting rules, an example, and a request to change only the formatting. Paste them into the AI tool you use and add your resume at the end. Copy its answer into the editor and check it against your original. Your resume goes to that AI tool under its terms. The tracker itself sends nothing.
