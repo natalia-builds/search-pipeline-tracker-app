@@ -95,6 +95,44 @@ for (const [setup, viewport, colorScheme] of setups) {
   test.describe(setup, () => {
     test.use({ viewport, colorScheme });
 
+    test("Edit from this asks before it replaces an unsaved draft", async ({ page }) => {
+      const replace = page.getByRole("button", { name: "Replace my draft" });
+      const keep = page.getByRole("button", { name: "Keep my draft" });
+      const edit = page.getByRole("button", { name: "Edit from this", exact: true });
+      const openHistory = {
+        resume: () => page.locator('.tab[data-tab="history"]').click(),
+        headline: async () => {},
+      };
+      for (const [section, editor] of [["resume", "#ed"], ["headline", "#hlEd"]]) {
+        await page.goto(`${url}/#${section}`);
+        await page.reload();
+        // With no unsaved draft, it opens the editor at once.
+        await openHistory[section]();
+        await edit.last().press("Enter");
+        const saved = await page.locator(editor).inputValue();
+        await page.locator(editor).fill("An invented draft");
+
+        await openHistory[section]();
+        await edit.last().press("Enter");
+        await expect(keep).toBeFocused();
+        await expect(keep).toHaveAccessibleDescription(/^You have an unsaved draft\. Editing from .+ replaces it\.$/);
+        await expectNoAxeViolations(page, `Edit from this, asking, ${section}, ${setup}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+        await keep.press("Enter");
+        await expect(replace).toHaveCount(0);
+        await expect(edit.last()).toBeFocused();
+        if (section === "resume") await page.locator('.tab[data-tab="edit"]').click();
+        await expect(page.locator(editor)).toHaveValue("An invented draft");
+
+        await openHistory[section]();
+        await edit.last().press("Enter");
+        await replace.press("Enter");
+        await expect(page.locator(editor)).toHaveValue(saved);
+        await expect(page.locator(editor)).toBeFocused();
+      }
+    });
+
     test("Discard draft appears while typing, and can be undone", async ({ page }) => {
       await page.goto(`${url}/#resume`);
       await page.locator('.tab[data-tab="edit"]').click();

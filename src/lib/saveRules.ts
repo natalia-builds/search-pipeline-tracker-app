@@ -25,3 +25,11 @@ export function headlineSaveBlocker(rawText: string, currentText: string | null)
   if (currentText !== null && text === currentText) return "unchanged";
   return null;
 }
+
+/** Whether replacing this draft would lose words that aren't in any saved version. */
+export function draftAtRisk(draft: string | null, saved: string[]): boolean {
+  return draft !== null && !!draft.trim() && !saved.includes(draft);
+}
+/** The same for a LinkedIn headline, compared after tidying the spaces. */
+export const headlineDraftAtRisk = (draft: string | null, saved: string[]): boolean =>
+  draft !== null && draftAtRisk(normalizeHeadline(draft), saved.map(normalizeHeadline));

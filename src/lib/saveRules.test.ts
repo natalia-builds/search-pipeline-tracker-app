@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headlineSaveBlocker, normalizeHeadline, resumeSaveBlocker } from "./saveRules";
+import { draftAtRisk, headlineDraftAtRisk, headlineSaveBlocker, normalizeHeadline, resumeSaveBlocker } from "./saveRules";
 
 describe("resumeSaveBlocker", () => {
   it("allows a save when the text differs from the current version", () => {
@@ -39,5 +39,21 @@ describe("headlineSaveBlocker", () => {
   });
   it("tidies spaces the way a saved headline is tidied", () => {
     expect(normalizeHeadline("  Product \n  manager  ")).toBe("Product manager");
+  });
+});
+
+describe("draftAtRisk", () => {
+  const saved = ["# Pat Lee\nFirst", "# Pat Lee\nSecond"];
+  it("is true for words that no saved version has", () => {
+    expect(draftAtRisk("# Pat Lee\nThird", saved)).toBe(true);
+    expect(draftAtRisk("# Pat Lee\nSecond ", saved)).toBe(true);
+  });
+  it("is false with no draft, an empty one, or one that matches any saved version", () => {
+    for (const draft of [null, "", " \n\t", ...saved]) expect(draftAtRisk(draft, saved)).toBe(false);
+  });
+  it("ignores spacing in a headline", () => {
+    expect(headlineDraftAtRisk("  Engineer   at Northwind ", ["Engineer at Northwind"])).toBe(false);
+    expect(headlineDraftAtRisk("Engineer at Contoso", ["Engineer at Northwind"])).toBe(true);
+    expect(headlineDraftAtRisk(null, [])).toBe(false);
   });
 });

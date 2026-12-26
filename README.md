@@ -48,6 +48,8 @@ The [latest release](https://github.com/natalia-builds/search-pipeline-tracker-a
 
 These have automated tests, which pass on Linux, Windows and macOS, and each was checked in Chromium, including at a 375-pixel width in light and dark mode. Safari, Firefox and screen readers have not been tested for them.
 
+**On `main`, not yet in a release:** **Edit from this** and **Edit from this version** now ask before they replace an unsaved draft, on the resume and on the LinkedIn headline ([#161](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/161)).
+
 ## Who it's for and the problem it solves
 
 Anyone running a job search who tailors their resume for each role. A search produces many versions of a resume, many applications, and people who passed the resume along. It gets hard to say which version a company, or a former colleague, actually has. A spreadsheet can list where you applied, but it can't hold each version or compare them. Hosted trackers keep your resume and your contacts' details on someone else's servers.
