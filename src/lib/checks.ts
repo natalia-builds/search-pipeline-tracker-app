@@ -23,13 +23,31 @@ function toneCheck(text: string, words: string[], verb: string): Check | null {
 }
 
 const MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?";
-export const DATE = `(?:(?:${MONTH}\\s+|\\d{1,2}/)?(?:19|20)\\d{2}|Present|Current|Now|Today)`;
-// Something, then spaces, then a date range at the very end of the line.
-export const RANGE_AT_END = new RegExp(`\\S\\s+${DATE}\\s*(?:-|–|—|to)\\s*${DATE}\\s*$`, "i");
+// "Jan 2021", "01/2021", "2021", "01/21" (the month has to be 1 to 12), or a word for now.
+const DATE = `(?:(?:${MONTH}\\s+|\\d{1,2}/)?(?:19|20)\\d{2}|(?:0?[1-9]|1[0-2])/\\d{2}|Present|Current|Now|Today)`;
+const RANGE = `${DATE}\\s*(?:-|–|—|to)\\s*${DATE}\\s*$`;
+const SPACED = new RegExp(`\\S(\\s+)${RANGE}`, "i");
+// No space at all, as when a Tab is deleted or lost in a paste: "Manager04/18 - 09/22".
+const TOUCHING = new RegExp(`[\\p{L})\\]](?=\\d)${RANGE}`, "iu");
+// The same before a month name. The capital letter tells "ManagerMay 2021" from "Summary 2021".
+const TOUCHING_MONTH = /(?:\p{Ll}{3}|[)\]])(?=(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(?:19|20)\d{2}\s*(?:-|–|—|to)\s)/u;
+
+/** Where a date range at the end of a line starts, and where the text before it ends. Null if there is none, or nothing before it. */
+export function datesAtEnd(line: string): { textEnd: number; datesStart: number } | null {
+  const month = TOUCHING_MONTH.exec(line);
+  if (month) {
+    const at = month.index + month[0].length;
+    if (new RegExp(`^${RANGE}`, "i").test(line.slice(at))) return { textEnd: at, datesStart: at };
+  }
+  const spaced = SPACED.exec(line);
+  if (spaced) return { textEnd: spaced.index + 1, datesStart: spaced.index + 1 + spaced[1].length };
+  const touching = TOUCHING.exec(line);
+  return touching ? { textEnd: touching.index + 1, datesStart: touching.index + 1 } : null;
+}
 
 /**
  * Lines that end in a date range with no Tab before it. Dates only move to the right of a heading
- * when a real Tab separates them, and text pasted from a PDF or Word often has spaces instead.
+ * when a real Tab separates them, and text pasted from a PDF or Word often has spaces or nothing instead.
  * Works on the Markdown, because `plain` turns Tabs into " | ". Bullets, the name and section
  * headings (# and ##) are left out.
  */
@@ -37,7 +55,7 @@ export function untabbedDateLines(md: string): string[] {
   const out: string[] = [];
   for (const line of md.replace(/\r/g, "").split("\n")) {
     if (!line.trim() || line.includes("\t") || /^\s*[*-]\s/.test(line) || /^\s*#{1,2}\s/.test(line)) continue;
-    if (RANGE_AT_END.test(line)) out.push(line.replace(/^\s*#+\s+/, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim());
+    if (datesAtEnd(line)) out.push(line.replace(/^\s*#+\s+/, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim());
   }
   return out;
 }
@@ -50,7 +68,7 @@ function tabCheck(md: string): Check {
   const rest = more ? ` ${more} more ${more === 1 ? "line" : "lines"} like this.` : "";
   return {
     level: "warn",
-    text: `"${first}" has spaces before its dates, not a Tab. Put a Tab before the dates so they line up on the right.${rest}`,
+    text: `"${first}" has no Tab before its dates. Put one there so they line up on the right, or choose Tidy pasted text.${rest}`,
   };
 }
 

@@ -1,4 +1,4 @@
-import { DATE, RANGE_AT_END } from "./checks";
+import { datesAtEnd } from "./checks";
 
 // Cleans up text pasted from a PDF: turns bullet symbols into "* ", joins a
 // bullet's wrapped lines when the next line clearly continues it, and puts a
@@ -8,7 +8,6 @@ import { DATE, RANGE_AT_END } from "./checks";
 const SYMBOL_BULLET = /^\s*[•◦▪▫●○■□‣⁃–·]\s+/;
 const MARKDOWN_BULLET = /^\s*[*-]\s/;
 const HEADING = /^\s*#{1,2}\s/;
-const DATES_AT_END = new RegExp(`\\s+(${DATE}\\s*(?:-|–|—|to)\\s*${DATE}\\s*)$`, "i");
 const CONTINUES = /^\s*[\p{Ll}\p{N}%().,;:]/u;
 
 export function tidyPasted(text: string): { text: string; bullets: number; joined: number; tabs: number } {
@@ -24,8 +23,9 @@ export function tidyPasted(text: string): { text: string; bullets: number; joine
       bullets++;
     }
     const isBullet = MARKDOWN_BULLET.test(line);
-    if (!line.includes("\t") && !isBullet && !HEADING.test(line) && RANGE_AT_END.test(line)) {
-      line = line.replace(DATES_AT_END, "\t$1");
+    const dates = line.includes("\t") || isBullet || HEADING.test(line) ? null : datesAtEnd(line);
+    if (dates) {
+      line = `${line.slice(0, dates.textEnd)}\t${line.slice(dates.datesStart)}`;
       tabs++;
     }
     const prev = out[out.length - 1];

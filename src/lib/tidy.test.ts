@@ -60,6 +60,21 @@ describe("tidyPasted", () => {
     const same = ["# Name 2020 - Present", "## Role 2019 - 2021", "", "Role\t2020 - 2021", "* Did a thing", "- Did another"].join("\n");
     expect(tidyPasted(same)).toEqual({ text: same, bullets: 0, joined: 0, tabs: 0 });
   });
+  it.each([
+    ["Manager (Contract)04/18 - 09/22", "Manager (Contract)\t04/18 - 09/22"],
+    ["Manager (Contract) 04/18 - 09/22", "Manager (Contract)\t04/18 - 09/22"],
+    ["### Acme (Books)02/14 - 09/22", "### Acme (Books)\t02/14 - 09/22"],
+    ["Manager05/23 - Present", "Manager\t05/23 - Present"],
+    ["Manager2019 - 2021", "Manager\t2019 - 2021"],
+    ["ManagerMay 2019 - June 2021", "Manager\tMay 2019 - June 2021"],
+    ["Summary 2019 - 2021", "Summary\t2019 - 2021"],
+  ])("puts a Tab before two-digit years, and dates that touch the title: %s", (line, want) => {
+    expect(tidyPasted(line)).toEqual({ text: want, bullets: 0, joined: 0, tabs: 1 });
+    expect(tidyPasted(want).text).toBe(want);
+  });
+  it.each(["04/18 - 09/22", "Ran 24/7 - 365", "Ratio 13/45 - 20/60", "Shipped 3/4 - 7/8 inch parts", "Phone 555-2019 - 2021", "* Grew sales (EU)04/18 - 09/22"])("adds no Tab to: %s", (line) => {
+    expect(tidyPasted(line).text).toBe(line);
+  });
   it("does not join a line that starts with a capital", () => {
     const t = "* Led the move to\nKubernetes, cutting cost";
     expect(tidyPasted(t).text).toBe(t);
