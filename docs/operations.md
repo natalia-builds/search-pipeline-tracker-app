@@ -98,10 +98,10 @@ The `cmp` line must print its message: it shows the method rebuilds the bundled 
 
 ### Retaking the README screenshot
 
-`docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of the sample data. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS with Google Chrome.
+`docs/screenshot.png` is 1000 by 820 pixels and shows the Resume preview of a sample resume. Retake it when the screens change enough that it no longer matches. This method has only been tried on macOS with Google Chrome.
 
 1. Start the app with an empty scratch data folder: `SPT_DATA_DIR=<empty folder> npm start`.
-2. Open it and choose **Software engineer** under **Try it with sample data**, so the server holds the sample.
+2. Open it and choose **Software engineer** under **Try it with a sample resume**, so the server holds the sample.
 3. Capture it with headless Chrome and a throwaway profile:
 
    ```bash

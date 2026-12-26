@@ -474,7 +474,7 @@ function formatHelpHtml() {
 // label id, so the ids stay unique if both ever appear on one screen.
 function sampleButtons(labelId: string, extraClass = "") {
   const buttons = SAMPLES.map((s) => `<button class="btn" data-act="sample" data-id="${esc(s.id)}">${esc(s.label)}</button>`).join("");
-  return `<div class="sample-pick${extraClass ? ` ${extraClass}` : ""}" role="group" aria-labelledby="${labelId}"><span id="${labelId}">Try it with sample data:</span>${buttons}</div>`;
+  return `<div class="sample-pick${extraClass ? ` ${extraClass}` : ""}" role="group" aria-labelledby="${labelId}"><span id="${labelId}">Try it with a sample resume:</span>${buttons}</div>`;
 }
 
 function welcomeHtml() {
@@ -1424,7 +1424,7 @@ function handleAction(el: HTMLElement) {
     case "sample": {
       if (hasData()) return;
       const sample = SAMPLES.find((s) => s.id === id) ?? SAMPLES[0];
-      commit((l) => Object.assign(l, sample.build()), `Loaded sample data for a made-up ${sample.role}. Delete it in Settings when you're ready to add your own.`);
+      commit((l) => Object.assign(l, sample.build()), `Loaded a sample resume for a made-up ${sample.role}. Delete it in Settings when you're ready to add your own.`);
       S.tab = "preview";
       return goTo("resume");
     }
