@@ -48,7 +48,7 @@ The [latest release](https://github.com/natalia-builds/search-pipeline-tracker-a
 
 These have automated tests, which pass on Linux, Windows and macOS, and each was checked in Chromium, including at a 375-pixel width in light and dark mode. Safari, Firefox and screen readers have not been tested for them.
 
-**On `main`, not yet in a release:** **Edit from this** and **Edit from this version** now ask before they replace an unsaved draft, on the resume and on the LinkedIn headline ([#161](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/161)).
+**On `main`, not yet in a release:** **Edit from this** and **Edit from this version** now ask before they replace an unsaved draft, on the resume and on the LinkedIn headline ([#161](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/161)). The checks now find words that start or end with a symbol or an accented letter, such as "C++", ".NET" and "B.A." ([#163](https://github.com/natalia-builds/search-pipeline-tracker-app/issues/163)).
 
 ## Who it's for and the problem it solves
 
