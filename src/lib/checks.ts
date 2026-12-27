@@ -10,12 +10,18 @@ export interface Check {
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const WORD = "[\\p{L}\\p{N}_]";
+/** A word or phrase as a pattern that doesn't match inside a longer word. A symbol at either end, as in ".NET" or "C++", needs no gap beside it. Use it with the "u" flag. */
+const wholeWord = (s: string) => {
+  const edge = (at: string) => new RegExp(at, "u").test(s);
+  return `${edge(`^${WORD}`) ? `(?<!${WORD})` : ""}${escapeRegex(s)}${edge(`${WORD}$`) ? `(?!${WORD})` : ""}`;
+};
 const DASHES = /[—–]/g;
 
 function toneCheck(text: string, words: string[], verb: string): Check | null {
   const list = words.map((w) => w.trim()).filter(Boolean);
   if (!list.length) return null;
-  const re = new RegExp(`\\b(${list.map(escapeRegex).join("|")})\\b`, "gi");
+  const re = new RegExp(list.map(wholeWord).join("|"), "giu");
   const found = [...new Set((text.match(re) || []).map((w) => w.toLowerCase()))];
   return found.length
     ? { level: "warn", text: `Words to ${verb}: ${found.join(", ")}.` }
@@ -84,7 +90,7 @@ export function resumeChecks(md: string, s: Settings): Check[] {
   }
 
   for (const phrase of s.mustInclude.map((p) => p.trim()).filter(Boolean)) {
-    const has = new RegExp(`\\b${escapeRegex(phrase)}\\b`, "i").test(txt);
+    const has = new RegExp(wholeWord(phrase), "iu").test(txt);
     res.push(has ? { level: "ok", text: `Includes "${phrase}".` } : { level: "fail", text: `"${phrase}" is missing from this version.` });
   }
 
@@ -96,7 +102,7 @@ export function resumeChecks(md: string, s: Settings): Check[] {
     const bad: string[] = [];
     // Longest areas first, so "product leadership" is matched before "product".
     const areas = claims.map((c) => c.area.trim()).sort((a, b) => b.length - a.length);
-    const re = new RegExp(`(\\d+)\\+?\\s*(?:years?\\s+)?(?:of\\s+)?(?:experience\\s+)?in\\s+(${areas.map(escapeRegex).join("|")})\\b`, "gi");
+    const re = new RegExp(`(\\d+)\\+?\\s*(?:years?\\s+)?(?:of\\s+)?(?:experience\\s+)?in\\s+(${areas.map(wholeWord).join("|")})`, "giu");
     for (const m of txt.matchAll(re)) {
       const claim = claims.find((c) => c.area.trim().toLowerCase() === m[2].toLowerCase());
       if (claim && Number(m[1]) !== claim.years) bad.push(`${m[1]} in ${m[2]} (yours: ${claim.years})`);
