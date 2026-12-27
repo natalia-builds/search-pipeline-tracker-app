@@ -114,7 +114,7 @@ html { scroll-padding-top: 80px; }
 .banner { padding: 10px 12px; border-radius: 6px; background: var(--accent-soft); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .banner.danger { background: var(--del-bg); color: var(--del-fg); }
 /* Keeps the links to each error at least 24px tall, so stacked ones are easy to tap. */
-.banner.danger li a { display: inline-block; padding: 3px 0; }
+.banner.danger li a { display: inline-block; vertical-align: top; padding: 3px 0; }
 .banner ul { margin: 4px 0 0; padding-left: 18px; }
 .banner p { margin: 0; }
 .banner a { color: inherit; }
