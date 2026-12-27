@@ -1,5 +1,6 @@
 // The interactive page. It keeps the person's library in memory, saves it through the local server
 // (into a file on their own computer) after every change, and redraws the current section.
+import { formatAvoidWords, readAvoidWords } from "../lib/avoidWords";
 import { applicationFlags, HEADLINE_MAX, headlineChecks, resumeChecks, type Check } from "../lib/checks";
 import { lineDiff, wordDiff } from "../lib/diff";
 import { boldedMetrics, bulletCount, esc, plain, renderMarkdown, wordCount } from "../lib/markdown";
@@ -867,7 +868,7 @@ function settingsHtml() {
     ${field("sTeams", "Team sizes", 'The numbers of direct reports on your resume, separated by commas. Any other "N direct reports" gets flagged.', input("sTeams", s.teamSizes.join(", "), true, ' inputmode="numeric"'))}
     ${field("sBulletsNewest", "Most bullets under your newest job", "The first job on your resume. Leave blank to turn this off.", input("sBulletsNewest", s.maxBulletsNewest ? String(s.maxBulletsNewest) : "", true, ' inputmode="numeric" autocomplete="off"'))}
     ${field("sBulletsEarlier", "Most bullets under each earlier job", "Every job after the first. Two titles at one company count as two jobs. Leave blank to turn this off.", input("sBulletsEarlier", s.maxBulletsEarlier ? String(s.maxBulletsEarlier) : "", true, ' inputmode="numeric" autocomplete="off"'))}
-    ${field("sTone", "Words to avoid", "Words you don't want in any version, such as excited or passionate. Separate with commas.", input("sTone", listText(s.toneWords)))}
+    ${field("sTone", "Words to avoid", 'Words you don\'t want in any version, separated by commas. To add your own advice, use a new line with a colon, such as "responsible for: use led or built".', area("sTone", formatAvoidWords(s.toneWords, s.toneAdvice)))}
     <div class="field"><label class="check-lbl"><input type="checkbox" id="sDashes"${dashes ? " checked" : ""}> Flag em and en dashes</label></div>
     ${field("sPay", "Lowest pay you're targeting", "Applications whose posted range tops out below this get a flag. Leave blank to turn this off.", input("sPay", s.payFloor ? String(s.payFloor) : "", true, ' inputmode="numeric" autocomplete="off"'))}
     ${field("sSetups", "Work setups", "The choices in the application form, separated by commas.", input("sSetups", listText(s.workSetups)))}
@@ -914,6 +915,8 @@ function readSettings(form: HTMLFormElement): { settings: Settings; errors: { id
   };
   const maxBulletsNewest = bulletLimit("sBulletsNewest", "Most bullets under your newest job");
   const maxBulletsEarlier = bulletLimit("sBulletsEarlier", "Most bullets under each earlier job");
+  const avoid = readAvoidWords(g("sTone"));
+  for (const line of avoid.missingWord) errors.push({ id: "sTone", msg: `Words to avoid: add a word before the colon in "${line}".` });
   const payRaw = g("sPay").replace(/[$,\s]/g, "");
   let pay = 0;
   if (payRaw) {
@@ -930,7 +933,8 @@ function readSettings(form: HTMLFormElement): { settings: Settings; errors: { id
       mustInclude: list("sMust"),
       experienceClaims: claims,
       teamSizes: teams.filter((n) => Number.isInteger(n) && n > 0),
-      toneWords: list("sTone"),
+      toneWords: avoid.words,
+      toneAdvice: avoid.advice,
       flagDashes: !!form.querySelector<HTMLInputElement>("#sDashes")?.checked,
       maxBulletsNewest,
       maxBulletsEarlier,

@@ -1,6 +1,6 @@
 // The shape of everything the app saves. It all lives in one object in the person's own browser.
 
-/** 2 added the bullet limits. */
+/** 2 added the bullet limits and the advice for words to avoid. */
 export const SCHEMA_VERSION = 2;
 
 export const STATUSES = ["Interested", "Applied", "Screening", "Interviewing", "Offer", "Rejected", "Withdrawn", "Closed"] as const;
@@ -22,6 +22,13 @@ export interface ExperienceClaim {
   years: number;
 }
 
+export interface WordAdvice {
+  /** One of the words to avoid, spelled as it is there. */
+  word: string;
+  /** What to do instead, in the person's own words. */
+  advice: string;
+}
+
 export interface Settings {
   name: string;
   location: string;
@@ -31,6 +38,8 @@ export interface Settings {
   /** Team sizes that appear on your resume. Any other "N direct reports" gets flagged. */
   teamSizes: number[];
   toneWords: string[];
+  /** Advice for some of the words to avoid. */
+  toneAdvice: WordAdvice[];
   flagDashes: boolean;
   /** The most bullets under the first job on the resume. 0 turns it off. */
   maxBulletsNewest: number;
@@ -125,6 +134,7 @@ export function defaultSettings(): Settings {
     experienceClaims: [],
     teamSizes: [],
     toneWords: [],
+    toneAdvice: [],
     flagDashes: false,
     maxBulletsNewest: 0,
     maxBulletsEarlier: 0,
