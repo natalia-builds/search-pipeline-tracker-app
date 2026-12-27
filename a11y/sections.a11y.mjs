@@ -458,6 +458,41 @@ for (const [setup, viewport, colorScheme] of setups) {
       await expectNoAxeViolations(page, `Settings with set-up reminders, ${setup}`);
     });
 
+    test("Bullet limits in Settings have no axe violations", async ({ page }) => {
+      const newest = page.getByLabel("Most bullets under your newest job");
+      const earlier = page.getByLabel("Most bullets under each earlier job");
+      const save = page.getByRole("button", { name: "Save settings" });
+      const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/library") && r.request().method() === "PUT");
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+      await page.goto(`${url}/#settings`);
+      await newest.fill("six");
+      await earlier.fill("0");
+      await earlier.press("Enter");
+      for (const field of [newest, earlier]) {
+        await expect(field).toHaveAttribute("aria-invalid", "true");
+        await expect(field).toHaveAccessibleDescription(/use a whole number above 0/);
+      }
+      await expect(newest).toHaveValue("six");
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Settings with bullet limit errors, ${setup}`);
+
+      // The engineer sample has 5 bullets under its newest job.
+      await newest.fill("4");
+      await earlier.fill("");
+      await Promise.all([saved(), save.click()]);
+      await page.goto(`${url}/#resume`);
+      await page.reload();
+      await expect(page.locator("#work")).toContainText("Your limit for your newest job is 4.");
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume over its bullet limit, ${setup}`);
+
+      await page.goto(`${url}/#settings`);
+      await expect(newest).toHaveValue("4");
+      await newest.fill("");
+      await Promise.all([saved(), save.click()]);
+    });
+
     test("Update note and What's new have no axe violations", async ({ page }) => {
       const note = page.locator("#banners").getByText(`Updated to version ${release}.`);
       const seeNews = page.getByRole("button", { name: "See what's new" });

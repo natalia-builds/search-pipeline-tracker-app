@@ -1,6 +1,7 @@
 // The shape of everything the app saves. It all lives in one object in the person's own browser.
 
-export const SCHEMA_VERSION = 1;
+/** 2 added the bullet limits. */
+export const SCHEMA_VERSION = 2;
 
 export const STATUSES = ["Interested", "Applied", "Screening", "Interviewing", "Offer", "Rejected", "Withdrawn", "Closed"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -31,6 +32,10 @@ export interface Settings {
   teamSizes: number[];
   toneWords: string[];
   flagDashes: boolean;
+  /** The most bullets under the first job on the resume. 0 turns it off. */
+  maxBulletsNewest: number;
+  /** The most bullets under each job after the first. 0 turns it off. */
+  maxBulletsEarlier: number;
   /** The most pages the PDF may use. The text shrinks a little to fit. 0 means no limit. */
   pageLimit: number;
   /** Flag roles whose posted base pay tops out under this amount. 0 turns it off. */
@@ -121,6 +126,8 @@ export function defaultSettings(): Settings {
     teamSizes: [],
     toneWords: [],
     flagDashes: false,
+    maxBulletsNewest: 0,
+    maxBulletsEarlier: 0,
     pageLimit: 1,
     payFloor: 0,
     workSetups: ["Remote", "Hybrid", "On-site", "Requires relocation"],

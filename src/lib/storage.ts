@@ -17,6 +17,9 @@ const str = (x: unknown) => (typeof x === "string" ? x : "");
 const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 const strList = (x: unknown) => arr(x).filter((v): v is string => typeof v === "string");
 
+/** A whole number above 0, or 0 for off. */
+const limit = (x: unknown) => (Number.isInteger(x) && (x as number) > 0 ? (x as number) : 0);
+
 function normalizeSettings(raw: unknown): Settings {
   const d = defaultSettings();
   if (!isObj(raw)) return d;
@@ -30,6 +33,8 @@ function normalizeSettings(raw: unknown): Settings {
     teamSizes: arr(raw.teamSizes).map(Number).filter((n) => Number.isInteger(n) && n > 0),
     toneWords: Array.isArray(raw.toneWords) ? strList(raw.toneWords) : d.toneWords,
     flagDashes: typeof raw.flagDashes === "boolean" ? raw.flagDashes : d.flagDashes,
+    maxBulletsNewest: limit(raw.maxBulletsNewest),
+    maxBulletsEarlier: limit(raw.maxBulletsEarlier),
     pageLimit: Number.isInteger(raw.pageLimit) && (raw.pageLimit as number) >= 0 && (raw.pageLimit as number) <= MAX_PAGE_LIMIT ? (raw.pageLimit as number) : d.pageLimit,
     payFloor: Math.max(0, Number(raw.payFloor) || 0),
     workSetups: Array.isArray(raw.workSetups) && raw.workSetups.length ? strList(raw.workSetups) : d.workSetups,
