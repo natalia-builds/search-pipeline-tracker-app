@@ -493,6 +493,37 @@ for (const [setup, viewport, colorScheme] of setups) {
       await Promise.all([saved(), save.click()]);
     });
 
+    test("Advice for words to avoid has no axe violations", async ({ page }) => {
+      const words = page.getByLabel("Words to avoid");
+      const save = page.getByRole("button", { name: "Save settings" });
+      const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/library") && r.request().method() === "PUT");
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+      await page.goto(`${url}/#settings`);
+      const before = await words.inputValue();
+      await words.fill(": use led or built");
+      await save.click();
+      await expect(words).toHaveAttribute("aria-invalid", "true");
+      await expect(words).toHaveAccessibleDescription(/add a word before the colon/);
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Settings with a words to avoid error, ${setup}`);
+
+      // Both words are in the engineer sample.
+      await words.fill("Kafka: say what you built, not the tool\nTerraform");
+      await Promise.all([saved(), save.click()]);
+      await page.goto(`${url}/#resume`);
+      await page.reload();
+      await expect(page.locator("#work")).toContainText('Replace "kafka": say what you built, not the tool.');
+      await expect(page.locator("#work")).toContainText("Words to replace: terraform.");
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await expectNoAxeViolations(page, `Resume with advice in its checks, ${setup}`);
+
+      await page.goto(`${url}/#settings`);
+      await expect(words).toHaveValue("Kafka: say what you built, not the tool\nTerraform");
+      await words.fill(before);
+      await Promise.all([saved(), save.click()]);
+    });
+
     test("Update note and What's new have no axe violations", async ({ page }) => {
       const note = page.locator("#banners").getByText(`Updated to version ${release}.`);
       const seeNews = page.getByRole("button", { name: "See what's new" });

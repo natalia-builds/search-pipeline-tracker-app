@@ -32,6 +32,10 @@ function normalizeSettings(raw: unknown): Settings {
       .map((c) => ({ area: str(c.area), years: Number(c.years) || 0 })),
     teamSizes: arr(raw.teamSizes).map(Number).filter((n) => Number.isInteger(n) && n > 0),
     toneWords: Array.isArray(raw.toneWords) ? strList(raw.toneWords) : d.toneWords,
+    toneAdvice: arr(raw.toneAdvice)
+      .filter(isObj)
+      .map((a) => ({ word: str(a.word).trim(), advice: str(a.advice).replace(/\s+/g, " ").trim() }))
+      .filter((a) => a.word && a.advice),
     flagDashes: typeof raw.flagDashes === "boolean" ? raw.flagDashes : d.flagDashes,
     maxBulletsNewest: limit(raw.maxBulletsNewest),
     maxBulletsEarlier: limit(raw.maxBulletsEarlier),

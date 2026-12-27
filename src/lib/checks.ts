@@ -18,14 +18,21 @@ const wholeWord = (s: string) => {
 };
 const DASHES = /[—–]/g;
 
-function toneCheck(text: string, words: string[], verb: string): Check | null {
-  const list = words.map((w) => w.trim()).filter(Boolean);
-  if (!list.length) return null;
-  const re = new RegExp(list.map(wholeWord).join("|"), "giu");
+/** One check for each word found that has advice, then one for the rest together. */
+function toneChecks(text: string, s: Settings, verb: "replace" | "reconsider"): Check[] {
+  const list = s.toneWords.map((w) => w.trim()).filter(Boolean);
+  if (!list.length) return [];
+  // Longest first, so "responsible for" is found before "responsible".
+  const re = new RegExp(list.sort((a, b) => b.length - a.length).map(wholeWord).join("|"), "giu");
   const found = [...new Set((text.match(re) || []).map((w) => w.toLowerCase()))];
-  return found.length
-    ? { level: "warn", text: `Words to ${verb}: ${found.join(", ")}.` }
-    : { level: "ok", text: "None of your words to avoid." };
+  if (!found.length) return [{ level: "ok", text: "None of your words to avoid." }];
+  const advice = new Map(s.toneAdvice.map((a) => [a.word.trim().toLowerCase(), a.advice]));
+  const out: Check[] = found
+    .filter((w) => advice.has(w))
+    .map((w) => ({ level: "warn", text: `${verb === "replace" ? "Replace" : "Reconsider"} "${w}": ${advice.get(w)!.replace(/([^.!?])$/, "$1.")}` }));
+  const rest = found.filter((w) => !advice.has(w));
+  if (rest.length) out.push({ level: "warn", text: `Words to ${verb}: ${rest.join(", ")}.` });
+  return out;
 }
 
 const MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?";
@@ -151,8 +158,7 @@ export function resumeChecks(md: string, s: Settings): Check[] {
     res.push(has ? { level: "ok", text: `Includes "${phrase}".` } : { level: "fail", text: `"${phrase}" is missing from this version.` });
   }
 
-  const tone = toneCheck(txt, s.toneWords, "replace");
-  if (tone) res.push(tone);
+  res.push(...toneChecks(txt, s, "replace"));
 
   const claims = s.experienceClaims.filter((c) => c.area.trim() && c.years > 0);
   if (claims.length) {
@@ -208,8 +214,7 @@ export function headlineChecks(text: string, s: Settings, currentResume: { label
           : { level: "ok", text: `Figures match your current resume (${figures.join(", ")}).` },
       );
   }
-  const tone = toneCheck(text, s.toneWords, "reconsider");
-  if (tone && tone.level === "warn") out.push(tone);
+  out.push(...toneChecks(text, s, "reconsider").filter((c) => c.level === "warn"));
   return out;
 }
 
