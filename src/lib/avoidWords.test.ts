@@ -32,6 +32,12 @@ describe("reading the words to avoid", () => {
   it("keeps the first advice when a word is listed twice", () => {
     expect(readAvoidWords("Guru\nguru: say expert\nguru: say lead")).toEqual({ words: ["Guru"], advice: [{ word: "Guru", advice: "say expert" }], missingWord: [] });
   });
+  it("puts a word that has a colon of its own in quotes, and reads it back whole", () => {
+    const typed = 'synergy, "re: line", "Note:", guru';
+    expect(formatAvoidWords(["synergy", "re: line", "Note:", "guru"], [])).toBe(typed);
+    expect(readAvoidWords(typed)).toEqual({ words: ["synergy", "re: line", "Note:", "guru"], advice: [], missingWord: [] });
+    expect(readAvoidWords('"re: line", "guru": say "re: line" in full')).toMatchObject({ words: ["re: line", '"guru"'], advice: [{ advice: 'say "re: line" in full' }, { word: '"guru"' }] });
+  });
   it("reports advice with no word", () => {
     expect(readAvoidWords(": use led\nsynergy").missingWord).toEqual([": use led"]);
   });
