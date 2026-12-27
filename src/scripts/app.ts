@@ -865,6 +865,8 @@ function settingsHtml() {
     ${field("sMust", "Must include", "Words every resume version should contain, such as your current employer. Separate with commas.", input("sMust", listText(s.mustInclude)))}
     ${field("sClaims", "Years of experience", "One per line, as you write it on your resume, for example: 12 in product. The check flags any version that says a different number.", area("sClaims", s.experienceClaims.map((c) => `${c.years} in ${c.area}`).join("\n")))}
     ${field("sTeams", "Team sizes", 'The numbers of direct reports on your resume, separated by commas. Any other "N direct reports" gets flagged.', input("sTeams", s.teamSizes.join(", "), true, ' inputmode="numeric"'))}
+    ${field("sBulletsNewest", "Most bullets under your newest job", "The first job on your resume. Leave blank to turn this off.", input("sBulletsNewest", s.maxBulletsNewest ? String(s.maxBulletsNewest) : "", true, ' inputmode="numeric" autocomplete="off"'))}
+    ${field("sBulletsEarlier", "Most bullets under each earlier job", "Every job after the first. Two titles at one company count as two jobs. Leave blank to turn this off.", input("sBulletsEarlier", s.maxBulletsEarlier ? String(s.maxBulletsEarlier) : "", true, ' inputmode="numeric" autocomplete="off"'))}
     ${field("sTone", "Words to avoid", "Words you don't want in any version, such as excited or passionate. Separate with commas.", input("sTone", listText(s.toneWords)))}
     <div class="field"><label class="check-lbl"><input type="checkbox" id="sDashes"${dashes ? " checked" : ""}> Flag em and en dashes</label></div>
     ${field("sPay", "Lowest pay you're targeting", "Applications whose posted range tops out below this get a flag. Leave blank to turn this off.", input("sPay", s.payFloor ? String(s.payFloor) : "", true, ' inputmode="numeric" autocomplete="off"'))}
@@ -903,6 +905,15 @@ function readSettings(form: HTMLFormElement): { settings: Settings; errors: { id
   const teamRaw = list("sTeams");
   const teams = teamRaw.map(Number);
   if (teams.some((n) => !Number.isInteger(n) || n <= 0)) errors.push({ id: "sTeams", msg: "Team sizes: use whole numbers, such as 3, 5." });
+  const bulletLimit = (id: string, label: string) => {
+    const typed = g(id);
+    if (!typed) return 0;
+    if (/^\d+$/.test(typed) && Number(typed) > 0) return Number(typed);
+    errors.push({ id, msg: `${label}: use a whole number above 0, such as 6, or leave it blank.` });
+    return 0;
+  };
+  const maxBulletsNewest = bulletLimit("sBulletsNewest", "Most bullets under your newest job");
+  const maxBulletsEarlier = bulletLimit("sBulletsEarlier", "Most bullets under each earlier job");
   const payRaw = g("sPay").replace(/[$,\s]/g, "");
   let pay = 0;
   if (payRaw) {
@@ -921,6 +932,8 @@ function readSettings(form: HTMLFormElement): { settings: Settings; errors: { id
       teamSizes: teams.filter((n) => Number.isInteger(n) && n > 0),
       toneWords: list("sTone"),
       flagDashes: !!form.querySelector<HTMLInputElement>("#sDashes")?.checked,
+      maxBulletsNewest,
+      maxBulletsEarlier,
       pageLimit: lib.settings.pageLimit,
       payFloor: pay,
       workSetups: setups,

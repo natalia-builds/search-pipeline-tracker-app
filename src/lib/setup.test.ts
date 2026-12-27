@@ -95,6 +95,8 @@ describe("setupStatus", () => {
     ["a team size", { teamSizes: [4] }],
     ["the dash check", { flagDashes: true }],
     ["a pay floor", { payFloor: 100000 }],
+    ["a bullet limit for the newest job", { maxBulletsNewest: 6 }],
+    ["a bullet limit for earlier jobs", { maxBulletsEarlier: 4 }],
   ])("asks for the name when only %s is filled in", (_what, settings) => {
     expect(withSettings(settings)).toEqual({ level: "needs attention", reason: "Your name is missing." });
   });

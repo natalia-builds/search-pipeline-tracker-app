@@ -78,6 +78,63 @@ function tabCheck(md: string): Check {
   };
 }
 
+export interface JobBullets {
+  /** The title, and the company when it has a line of its own above. */
+  name: string;
+  bullets: number;
+}
+
+/** Section headings that hold jobs. If none of them does, as in another language, every section is read. */
+const WORK_SECTION = /\b(?:experience|employment|work|career|history)\b/i;
+
+/**
+ * The jobs on a resume that have bullets, in order, with how many each has. A ### line starts a job, and
+ * so does a line with a Tab or dates in it. When a ### line has no bullets of its own, it is the
+ * company for the titles under it, so two titles at one company are two jobs.
+ */
+export function jobBullets(md: string): JobBullets[] {
+  const jobs: (JobBullets & { work: boolean })[] = [];
+  let work = false;
+  let company = "";
+  let job: (JobBullets & { work: boolean }) | null = null;
+  for (const line of md.replace(/\r/g, "").split("\n")) {
+    if (/^\s*[*-]\s+\S/.test(line)) {
+      if (!job) continue;
+      if (!job.bullets) jobs.push(job);
+      job.bullets++;
+      continue;
+    }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (heading && heading[1].length <= 2) {
+      work = WORK_SECTION.test(heading[2]);
+      company = "";
+      job = null;
+      continue;
+    }
+    const dates = datesAtEnd(line);
+    if (!heading && !dates && !line.includes("\t")) continue;
+    const title = plain((dates ? line.slice(0, dates.textEnd) : line).split("\t")[0]).replace(/[\s|,(-]+$/, "");
+    if (heading?.[1] === "###") company = "";
+    job = { name: company && company !== title ? `${title}, ${company}` : title, bullets: 0, work };
+    if (heading?.[1] === "###") company = title;
+  }
+  const atWork = jobs.filter((j) => j.work);
+  return (atWork.length ? atWork : jobs).map(({ name, bullets }) => ({ name, bullets }));
+}
+
+function bulletCheck(md: string, s: Settings): Check | null {
+  if (!s.maxBulletsNewest && !s.maxBulletsEarlier) return null;
+  const jobs = jobBullets(md);
+  if (!jobs.length) return { level: "warn", text: "No jobs with bullets found, so your bullet limits weren't checked. Start each job with ### or put a Tab between its title and dates." };
+  const limitFor = (i: number) => (i ? s.maxBulletsEarlier : s.maxBulletsNewest);
+  const over = jobs.flatMap((j, i) => (limitFor(i) && j.bullets > limitFor(i) ? [{ ...j, i }] : []));
+  if (!over.length) return { level: "ok", text: "Bullets under each job are within your limits." };
+  const [{ name, bullets, i }] = over;
+  const more = over.length - 1;
+  const rest = more ? ` ${more} more ${more === 1 ? "job is" : "jobs are"} over your limit.` : "";
+  return { level: "warn", text: `${name} has ${bullets} bullets. Your limit for ${i ? "earlier jobs" : "your newest job"} is ${limitFor(i)}.${rest}` };
+}
+
 export function resumeChecks(md: string, s: Settings): Check[] {
   const res: Check[] = [];
   const txt = plain(md);
@@ -118,6 +175,9 @@ export function resumeChecks(md: string, s: Settings): Check[] {
         : { level: "ok", text: "Team sizes match your settings." },
     );
   }
+
+  const bullets = bulletCheck(md, s);
+  if (bullets) res.push(bullets);
   return res;
 }
 
